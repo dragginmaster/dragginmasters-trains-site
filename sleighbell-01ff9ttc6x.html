@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Game Soundboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#14100e;color:#f3e9d2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px 14px 90px}
+h1{font-size:26px;margin:4px 0 2px;color:#ffd98a}
+.sub{color:#c9b896;margin:0 0 18px;font-size:15px}
+h2{font-size:19px;color:#ffb3a0;border-bottom:2px solid #7a2e22;padding-bottom:6px;margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+button.clip{background:#2a2019;color:#f3e9d2;border:2px solid #8a6a3b;border-radius:14px;padding:18px 14px;font-size:18px;line-height:1.3;text-align:left;cursor:pointer;min-height:76px}
+button.clip:active{background:#3d2c1c}
+button.clip.playing{background:#7a2e22;border-color:#ffb3a0;color:#ffffff}
+.loop{display:inline-block;background:#31572c;color:#eaffea;border-radius:8px;padding:1px 8px;font-size:13px;margin-left:8px;vertical-align:2px}
+#stopall{position:fixed;left:14px;right:14px;bottom:14px;background:#a31621;color:#ffffff;border:0;border-radius:14px;padding:18px;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+#now{position:sticky;top:0;background:#241a12;color:#ffd98a;padding:10px 12px;border-radius:10px;font-size:16px;min-height:44px}
+#overlay{display:none;position:fixed;inset:0;background:rgba(10,6,4,.96);z-index:50;align-items:center;justify-content:center;flex-direction:column;padding:16px}
+#overlay img{max-width:100%;max-height:86vh;border-radius:8px;background:#f5efe0}
+#overlay .cap{color:#ffd98a;font-size:20px;margin-top:12px}
+</style></head><body>
+<h1>Game Soundboard</h1>
+<p class="sub">Tap a button to play. Tap it again to stop. Loops keep going until stopped.</p>
+<div id="now">Nothing playing.</div>
+
+<h2>Speaker Off-Notes — PA announcements</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-01.mp3" data-loop="0" data-label="1 · We screech you a merry screech">1 · We screech you a merry screech</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-02.mp3" data-loop="0" data-label="2 · It's a 5555555 life">2 · It's a 5555555 life</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-03.mp3" data-loop="0" data-label="3 · Keep the creds, filthy android">3 · Keep the creds, filthy android</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-04.mp3" data-loop="0" data-label="4 · OH GOD, SAVE US, ANYONE!">4 · OH GOD, SAVE US, ANYONE!</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-05.mp3" data-loop="0" data-label="5 · Mr Claws is coming — I KNOW HIM!">5 · Mr Claws is coming — I KNOW HIM!</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-06.mp3" data-loop="0" data-label="6 · Don't let HIM in!">6 · Don't let HIM in!</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-07.mp3" data-loop="0" data-label="7 · The Crowbar and the Vibechete">7 · The Crowbar and the Vibechete</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-08.mp3" data-loop="0" data-label="8 · You'd better watch out">8 · You'd better watch out</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-09.mp3" data-loop="0" data-label="9 · Baby, it's cold inside">9 · Baby, it's cold inside</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-10.mp3" data-loop="0" data-label="10 · IT'S MR CLAWS">10 · IT'S MR CLAWS</button>
+</div>
+<h2>Tree Hall (06)</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/tree-hall-choir.mp3" data-loop="1" data-label="Choral music-box loop">Choral music-box loop<span class="loop">LOOP</span></button>
+</div>
+<h2>Barracks (07)</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/barracks-loop.mp3" data-loop="1" data-label="Distorted festive loop — degrades">Distorted festive loop — degrades<span class="loop">LOOP</span></button>
+</div>
+<h2>Observation Suite (04)</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/observation-suite.mp3" data-loop="1" data-label="Blinker breathing + printers loop">Blinker breathing + printers loop<span class="loop">LOOP</span></button>
+</div>
+<h2>Dining Room (08)</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/mr-claws-dark-or-light.mp3" data-loop="0" data-label="Mr Claws — “dark or light”">Mr Claws — “dark or light”</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/carrot-scream.mp3" data-loop="0" data-label="Animatronic carrot scream">Animatronic carrot scream</button>
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/william-home.mp3" data-loop="0" data-label="William — “I want to go home”">William — “I want to go home”</button>
+</div>
+<h2>Delivery Suite (11)</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/delivery-klaxon-rocket.mp3" data-loop="0" data-label="Klaxon + cargo-rocket launch">Klaxon + cargo-rocket launch</button>
+</div>
+<h2>The Clock</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/midnight-clock.mp3" data-loop="0" data-label="Midnight sting — 10 minutes to midnight">Midnight sting — 10 minutes to midnight</button>
+</div>
+<h2>The Long Haul</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3" data-loop="1" data-label="Saint Brigid beacon loop">Saint Brigid beacon loop<span class="loop">LOOP</span></button>
+</div>
+<h2>Art — tap to show full screen</h2><div class="grid">
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Mr_Claws_Figure.png" data-label="Mr Claws">Mr Claws</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Blinker.png" data-label="Blinker">Blinker</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Vixen.png" data-label="Vixen">Vixen</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Prancer.png" data-label="Prancer">Prancer</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/William.png" data-label="William">William</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Snowman_Figure.png" data-label="Snowman">Snowman</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Poster.png" data-label="Little Helpers Must poster">Little Helpers Must poster</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Player-Map.png" data-label="Player map">Player map</button>
+<button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Intro-What-Hell-Is-This.png" data-label="Intro card">Intro card</button>
+</div>
+<button id="stopall">STOP ALL</button>
+<div id="overlay"><img alt=""><div class="cap"></div></div>
+<script>
+let cur=null,curBtn=null;
+const now=document.getElementById('now');
+function stop(){if(cur){cur.pause();cur.currentTime=0;}if(curBtn)curBtn.classList.remove('playing');cur=null;curBtn=null;now.textContent='Nothing playing.';}
+document.querySelectorAll('button.clip[data-src]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    if(curBtn===b){stop();return;}
+    stop();
+    cur=new Audio(b.dataset.src);cur.loop=b.dataset.loop==='1';curBtn=b;
+    b.classList.add('playing');now.textContent='Playing: '+b.dataset.label;
+    cur.addEventListener('ended',()=>{if(!cur.loop)stop();});
+    cur.play();
+  });
+});
+document.getElementById('stopall').addEventListener('click',stop);
+const ov=document.getElementById('overlay'),ovImg=ov.querySelector('img'),ovCap=ov.querySelector('.cap');
+document.querySelectorAll('button.art').forEach(b=>{
+  b.addEventListener('click',()=>{ovImg.src=b.dataset.img;ovCap.textContent=b.dataset.label;ov.style.display='flex';});
+});
+ov.addEventListener('click',()=>{ov.style.display='none';ovImg.src='';});
+</script></body></html>
