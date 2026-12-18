@@ -19,10 +19,19 @@ button.clip.playing{background:#7a2e22;border-color:#ffb3a0;color:#ffffff}
 #overlay{display:none;position:fixed;inset:0;background:rgba(10,6,4,.96);z-index:50;align-items:center;justify-content:center;flex-direction:column;padding:16px}
 #overlay img{max-width:100%;max-height:86vh;border-radius:8px;background:#f5efe0}
 #overlay .cap{color:#ffd98a;font-size:20px;margin-top:12px}
+.tabs{display:flex;gap:10px;margin:14px 0 4px;flex-wrap:wrap}
+button.tab{flex:1 1 140px;background:#241a12;color:#c9b896;border:2px solid #8a6a3b;border-radius:14px;padding:16px 10px;font-size:19px;font-weight:700;cursor:pointer;min-height:64px}
+button.tab.active{background:#7a2e22;border-color:#ffb3a0;color:#ffffff}
+.panel{display:none}.panel.active{display:block}
 </style></head><body>
 <h1>Game Soundboard</h1>
 <p class="sub">Tap a button to play. Tap it again to stop. Loops keep going until stopped.</p>
 <div id="now">Nothing playing.</div>
+<div class="tabs" role="tablist">
+<button class="tab active" data-panel="panel-deck25">Deck 25</button>
+<button class="tab" data-panel="panel-longhaul">The Long Haul</button>
+</div>
+<section class="panel active" id="panel-deck25">
 
 <h2>Speaker Off-Notes — PA announcements</h2><div class="grid">
 <button class="clip" data-src="sleighbell-01ff9ttc6x/audio/offnote-01.mp3" data-loop="0" data-label="1 · We screech you a merry screech">1 · We screech you a merry screech</button>
@@ -56,9 +65,6 @@ button.clip.playing{background:#7a2e22;border-color:#ffb3a0;color:#ffffff}
 <h2>The Clock</h2><div class="grid">
 <button class="clip" data-src="sleighbell-01ff9ttc6x/audio/midnight-clock.mp3" data-loop="0" data-label="Midnight sting — 10 minutes to midnight">Midnight sting — 10 minutes to midnight</button>
 </div>
-<h2>The Long Haul</h2><div class="grid">
-<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3" data-loop="1" data-label="Saint Brigid beacon loop">Saint Brigid beacon loop<span class="loop">LOOP</span></button>
-</div>
 <h2>Art — tap to show full screen</h2><div class="grid">
 <button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Mr_Claws_Figure.png" data-label="Mr Claws">Mr Claws</button>
 <button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Blinker.png" data-label="Blinker">Blinker</button>
@@ -71,6 +77,12 @@ button.clip.playing{background:#7a2e22;border-color:#ffb3a0;color:#ffffff}
 <button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Intro-What-Hell-Is-This.png" data-label="Intro card">Intro card</button>
 <button class="clip art" data-img="sleighbell-01ff9ttc6x/art/Mr-Claws-Claw-Booklet-Art.png" data-label="Mr Claws — booklet claw art">Mr Claws — booklet claw art</button>
 </div>
+</section>
+<section class="panel" id="panel-longhaul">
+<h2>The Long Haul</h2><div class="grid">
+<button class="clip" data-src="sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3" data-loop="1" data-label="Saint Brigid beacon loop">Saint Brigid beacon loop<span class="loop">LOOP</span></button>
+</div>
+</section>
 <button id="stopall">STOP ALL</button>
 <div id="overlay"><img alt=""><div class="cap"></div></div>
 <script>
@@ -93,4 +105,11 @@ document.querySelectorAll('button.art').forEach(b=>{
   b.addEventListener('click',()=>{ovImg.src=b.dataset.img;ovCap.textContent=b.dataset.label;ov.style.display='flex';});
 });
 ov.addEventListener('click',()=>{ov.style.display='none';ovImg.src='';});
+document.querySelectorAll('button.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('button.tab').forEach(x=>x.classList.toggle('active',x===t));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===t.dataset.panel));
+    window.scrollTo(0,0);
+  });
+});
 </script></body></html>
