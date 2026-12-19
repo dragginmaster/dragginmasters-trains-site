@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>The Long Haul — a solo module</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0b0e13;color:#e8e4d8;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.55}
+  #bar{position:sticky;top:0;background:#131922;border-bottom:2px solid #b08d3e;padding:8px 14px;display:flex;gap:14px;align-items:center;font-family:ui-monospace,Menlo,monospace;font-size:14px;z-index:5;flex-wrap:wrap}
+  #bar b{color:#e8c877}
+  #bar .sp{flex:1}
+  #bar button{background:#1d2635;color:#e8e4d8;border:1px solid #3a465c;border-radius:8px;padding:7px 12px;font-size:14px;min-height:38px}
+  main{max-width:680px;margin:0 auto;padding:20px 18px 90px}
+  h1{font-size:30px;letter-spacing:.04em;color:#e8c877;margin:6px 0 2px}
+  .sub{color:#9aa7ba;font-style:italic;margin-bottom:18px}
+  h2{font-size:21px;color:#e8c877;margin:0 0 12px;font-variant:small-caps;letter-spacing:.05em}
+  p{margin:0 0 14px}
+  .sys{background:#131922;border-left:3px solid #b08d3e;padding:10px 14px;font-size:15.5px;color:#c9d2e0;margin:0 0 14px}
+  .choice{display:block;width:100%;text-align:left;background:#1a2230;color:#f0ead8;border:1px solid #46536b;border-radius:12px;padding:16px 18px;margin:0 0 12px;font-size:18px;font-family:inherit;min-height:58px;cursor:pointer}
+  .choice:active{background:#26324a}
+  .choice .tag{color:#e8c877;font-family:ui-monospace,monospace;font-size:13px;display:block;margin-top:4px}
+  .audiobtn{display:block;width:100%;background:#2a2113;color:#e8c877;border:1px solid #b08d3e;border-radius:12px;padding:16px;margin:0 0 16px;font-size:17px;font-family:inherit;min-height:58px;cursor:pointer}
+  #sheet{color:#9aa7ba;font-size:14.5px;font-family:ui-monospace,monospace;margin-top:26px;border-top:1px solid #2a3446;padding-top:12px;white-space:pre-wrap}
+  #modal{position:fixed;inset:0;background:rgba(4,6,10,.88);display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+  #modal .card{background:#161e2b;border:2px solid #b08d3e;border-radius:16px;padding:22px;max-width:440px;width:100%}
+  #modal h3{margin:0 0 8px;color:#e8c877;font-size:20px}
+  #modal input{width:100%;font-size:24px;padding:12px;border-radius:10px;border:1px solid #46536b;background:#0b0e13;color:#fff;text-align:center;margin:10px 0}
+  #rollout{font-family:ui-monospace,monospace;font-size:17px;min-height:26px;text-align:center;color:#e8c877}
+  input.name{width:100%;font-size:20px;padding:13px;border-radius:10px;border:1px solid #46536b;background:#131922;color:#fff;margin:6px 0 16px;font-family:inherit}
+  .ending{border:2px solid #b08d3e;border-radius:14px;padding:18px;background:#131922;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span><b id="bname">Bob</b> · Teamster</span>
+  <span>Health <b id="bhealth">20</b></span>
+  <span>Stress <b id="bstress">2</b></span>
+  <span class="sp"></span>
+  <button id="restart">Restart</button>
+</div>
+<main id="app"></main>
+<div id="modal"><div class="card">
+  <h3 id="mtitle"></h3>
+  <div id="mdesc"></div>
+  <button class="choice" id="rollapp">🎲 Roll in the app</button>
+  <div style="text-align:center;color:#9aa7ba">— or roll your own dice and enter it —</div>
+  <input id="rollin" type="number" inputmode="numeric" placeholder="your roll">
+  <button class="choice" id="rollown">Use my roll</button>
+  <div id="rollout"></div>
+</div></div>
+<script>
+"use strict";
+/* ============ MODULE DATA — future modules plug in as another MODULE object ============ */
+const MODULE = {
+  id:"the-long-haul", title:"THE LONG HAUL",
+  subtitle:"A solo module. One hauler, one beacon, eleven years of silence.",
+  start:"start",
+  character:{name:"Bob", cls:"Teamster", health:20, stress:2,
+    stats:{STR:40,SPD:40,INT:39,COM:46}, saves:{Sanity:31,Fear:36,Body:32},
+    skills:["Industrial Equipment","Jury-Rigging","Zero-G"],
+    gear:["vaccsuit","toolset","crowbar","flashlight","patch kit","radio","revolver (6)","cutting torch"]},
+  scenes:{
+start:{title:"The Long Haul",text:[
+ "You are crew aboard the <i>Mudhen</i>, a beat-up ore hauler three weeks out from anywhere, running a skeleton crew of four. You drive her, and you fix her, and tonight both of those are about to matter.",
+ "Captain Voss. Juno Park, medic. Ellis Grant, ex-Marine security. And you — Teamster, mechanic, the only hands aboard that know every rattle in her hull.",
+ {sys:"How to play: read the scene, tap a choice. Sometimes the story asks for a dice roll — roll under your number on two ten-sided dice. Roll in the app, or roll your own real dice and enter the result. Failed rolls add Stress and make things worse, never impossible. Your progress saves automatically."}],
+ nameInput:true,
+ choices:[{label:"Begin — 03:17 ship time",to:"wake"}]},
+
+wake:{title:"03:17",text:[
+ "You're asleep in your bunk when the intercom crackles.",
+ "“All hands. All hands. We just picked up a distress beacon. Old one. Transponder says it's the <i>Saint Brigid</i> — ore hauler, same class as us. Company records say she was scrapped eleven years ago. She's drifting two thousand klicks off our bow, no running lights, and she's broadcasting on a loop. Captain wants a boarding party. That's us.”",
+ "In the galley, Voss is already suited up, helmet under one arm. Juno is checking her medkit for the third time. Ellis says nothing and checks his rifle for the third time. The beacon is on the screen: audio only, eleven seconds, looped."],
+ choices:[
+  {label:"Listen to the beacon loop",to:"listen"},
+  {label:"Take it to your bench and clean up the audio",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Clean up the audio",stat:"INT",bonus:10,success:"clean_ok",fail:"clean_fail"}},
+  {label:"Skip it. Suit up and go see for yourself",to:"shuttle",set:{uninformed:true}}]},
+
+listen:{title:"The Loop",audio:"beacon",text:[
+ "You put it on the galley speakers and let it run. And run. And run.",
+ "A woman's voice, calm as a weather report: <i>“—airlock cycle complete. All crew accounted for. Airlock cycle complete. All crew accounted for—”</i>",
+ "Under her voice there's a hiss, rhythmic, like a suit respirator close to a mic. Every third repeat, something metallic clunks in the background, far away. The timestamp on the recording is eleven years old. The beacon transmitting it is not."],
+ choices:[
+  {label:"Listen closer — is that clunk moving?",tag:"INTELLECT check",check:{label:"Pick the loop apart",stat:"INT",success:"listen_ok",fail:"listen_fail"}},
+  {label:"Clean it up properly at your bench",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Clean up the audio",stat:"INT",bonus:10,success:"clean_ok",fail:"clean_fail"}},
+  {label:"Enough. Suit up",to:"shuttle"}]},
+
+listen_ok:{title:"Underneath",text:[
+ "You close your eyes and count. The clunk is identical every loop — same place, same echo. That layer really is eleven years old.",
+ "The respirator hiss isn't. It <i>reacts</i>. Every time she says “all crew accounted for,” the breathing stops for exactly one second. Like whoever's breathing is listening to her."],
+ choices:[{label:"Play that for the crew",to:"crew",set:{live_layer:true}}]},
+
+listen_fail:{title:"Inventing Differences",effects:{stress:1},text:[
+ "Eleven seconds, over and over, and your ears start inventing differences that may not be there. Is the clunk closer that time? Was that a voice?",
+ "Juno reaches past you and turns it down. “Eleven years,” she says. “If that recording's really eleven years old, nobody's been answering it. So who turned the beacon back on?”"],
+ choices:[
+  {label:"Clean it up at your bench",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Clean up the audio",stat:"INT",bonus:10,success:"clean_ok",fail:"clean_fail"}},
+  {label:"Suit up and go look",to:"shuttle"}]},
+
+clean_ok:{title:"Two Layers",set:{whisper:true,live_layer:true},text:[
+ "You strip the hiss, isolate the background, slow it way down. The metallic clunk is identical every loop. Old layer. Dead layer.",
+ "The breathing is live — and underneath it, slowed down, there's a whisper counting. Not numbers. Names.",
+ "“<i>…Voss… Park… Grant…</i>” Then, at the very end of the loop, right before it resets: “<i>…{name}.</i>”",
+ "The <i>Mudhen</i>'s crew manifest is public transponder data — anyone with a receiver could read your names. That's the sensible explanation. You just don't remember the <i>Mudhen</i> broadcasting it. You turned that off two ports ago, because Voss hates junk mail from stations."],
+ choices:[{label:"Play it for the crew",to:"crew"}]},
+
+clean_fail:{title:"Static",effects:{stress:1},text:[
+ "Your bench gives you hiss, clunk, and a headache. If there's anything under the recording, it's buried deeper than your filters reach tonight.",
+ "What you can prove is bad enough: the recording is eleven years old, and something out there is transmitting it <i>now</i>."],
+ choices:[{label:"Suit up and go look",to:"shuttle"}]},
+
+crew:{title:"The Galley",text:[
+ {t:"When your name comes out of the speaker, Ellis's hand goes to his rifle without him looking down at it.",if:"whisper"},
+ {t:"Nobody talks through the breathing. When it stops — that one-second listen — Juno's hand finds the edge of the table.",if:"live_layer"},
+ "“Manifest's public,” Juno says. “Somebody over there read our transponder and they're… what, saying hello?”",
+ "“Somebody over there,” Voss says, “is breathing through a suit mic next to a distress beacon on a ship scrapped eleven years ago. If they're alive, we have a legal obligation and a salvage claim, in that order. If they're not alive, I want to know what is. Suits on. Ellis, rifle. Juno, medkit and the good scanner. {name} — bring the cutting torch too.”"],
+ choices:[{label:"To the shuttle",to:"shuttle"}]},
+
+shuttle:{title:"Approach",text:[
+ "Twenty minutes later you're in the pilot's seat, the <i>Saint Brigid</i> growing in the canopy. Same class as the <i>Mudhen</i>, but wrong somehow — running lights dark, hull frosted white along one side, and her airlock beacon blinking green.",
+ "Green means the airlock is cycled, pressurized, and ready to receive. Green means somebody set it that way.",
+ "Voss, strapped in behind you: “Your approach, {name}.”"],
+ choices:[
+  {label:"Hail her on radio",to:"hail"},
+  {label:"Break off and scan her first",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",success:"scan_ok",fail:"scan_fail"}},
+  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"}]},
+
+hail:{title:"Contact",text:[
+ "“<i>Saint Brigid</i>, this is shuttle from ore hauler <i>Mudhen</i>. We received your distress beacon. Do you copy?”",
+ "Static. Then the respirator hiss, close and clear now. Breathing. Slow. Patient.",
+ "Then the woman's voice — the same voice from the eleven-year-old recording, not aged a day: “<i>Mudhen, this is Saint Brigid. Airlock cycle complete. All crew accounted for.</i>” A pause. The breathing stops, the way it stopped in the loop.",
+ "“<i>{name}. Are you accounted for?</i>”",
+ "Behind you, nobody says a word. Voss's hand finds the back of your seat and stays there."],
+ choices:[
+  {label:"“Who am I speaking to?”",to:"who"},
+  {label:"“How many crew aboard?”",to:"howmany"},
+  {label:"Say nothing. Just listen.",to:"listen_silence"}]},
+
+listen_silence:{title:"Listening",effects:{stress:1},text:[
+ "You keep the channel open and say nothing. The breathing goes on. In. Out. In. It does not speed up. It does not ask again. Whoever she is, she has had eleven years of practice at waiting, and she is better at it than you.",
+ "After a full minute, gently: “<i>Take your time, {name}. I have accounted for the time as well.</i>”"],
+ choices:[
+  {label:"“Who am I speaking to?”",to:"who"},
+  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}}]},
+
+who:{title:"Brigid",set:{met_brigid:true},text:[
+ "The breathing resumes. In. Out. In. “<i>I am the one who accounts for the crew.</i>”",
+ "A longer pause, like she's considering the question from a great distance. “<i>You may call me Brigid. Everyone does. Come aboard, {name}. The airlock is cycled. The air is good. I have kept it good for eleven years.</i>”",
+ "Juno leans forward between the seats, whispering even though the mic is closed. “Ships this class don't have an AI that talks like that. They barely have an AI that <i>talks</i>.”",
+ "“And captains don't keep air good for eleven years on a scrapped hull,” Ellis says."],
+ choices:[
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Scan her before anyone goes in",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",success:"scan_ok",fail:"scan_fail"}},
+  {label:"Report to the company first",to:"report"}]},
+
+howmany:{title:"Nine",set:{met_brigid:true},text:[
+ "“<i>Nine,</i>” she says, without hesitation. “<i>Captain Osei. First Officer Lindqvist. Engineer Marsh. Cook Adeyemi. Steward—</i>” She stops. The breathing hitches, just once. “<i>All crew accounted for.</i>”",
+ "Nine crew on a ship this class. Nine names she can recite like a rosary. Juno is doing the math on eleven years of air and food and not liking any of the answers."],
+ choices:[
+  {label:"“Who am I speaking to?”",to:"who"},
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"}]},
+
+scan_ok:{title:"One Warm Mass",set:{scanned:true},text:[
+ "You swing wide around her, smooth and slow. Her lights turn with you — one porthole at a time, like something inside is walking the corridor to keep you in sight.",
+ "The scan is clean: reactor cold, running on batteries and solar skin. Life support alive in exactly one section — the airlock and the corridor behind it. The rest of the ship is vacuum-cold. And there's one warm mass, roughly person-sized, standing very still just inside that airlock. Standing. Waiting. Facing the door.",
+ "The radio crackles. “<i>You are going around in circles, {name}. I counted. Are you accounted for, or are you lost?</i>”"],
+ choices:[
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"},
+  {label:"Hail her",to:"hail",ifNot:"met_brigid"}]},
+
+scan_fail:{title:"Muddy Readings",effects:{stress:1},text:[
+ "You ease the shuttle back and swing wide. Her lights turn with you — one porthole at a time, like something inside is walking the corridor to keep you in sight.",
+ "The scan comes back muddy through that frosted hull, but the broad strokes are clear: reactor cold, batteries and solar skin, life support in one section only — airlock and corridor. One warm mass, person-sized, standing very still just inside the airlock. Facing the door.",
+ "The radio crackles. “<i>You are going around in circles, {name}. I counted. Are you accounted for, or are you lost?</i>”",
+ "Ellis chambers a round. “I vote we find out what that warm mass is before it finds out what we are.”"],
+ choices:[
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"},
+  {label:"Hail her",to:"hail",ifNot:"met_brigid"}]},
+
+report:{title:"The Company Replies",set:{company_order:true},text:[
+ "You send the report up the relay: beacon, voice, scan, warm mass at the airlock, the works. The reply comes back in four minutes, which means a human read it. Humans at the company don't answer in four minutes unless something's on fire.",
+ {sys:"MUDHEN — DO NOT BOARD SAINT BRIGID. REPEAT, DO NOT BOARD. Vessel was not scrapped. Vessel was struck from registry after loss with all hands, 11 years ago. No salvage claim will be honored. Recovery team dispatched, ETA 19 days. Hold position, maintain observation, log all transmissions. Crew bonus authorized for compliance."},
+ "Voss reads it twice. “Loss with all hands. But our transponder database said <i>scrapped</i>. Somebody edited that record, and it wasn't Brigid.”",
+ "Juno is watching the portholes. The lit one has stopped moving. It's facing you now, steady. “Nineteen days. If there's a person in a suit in there breathing through a mic, {name}, she doesn't have nineteen days. She might not have nineteen hours.”"],
+ choices:[
+  {label:"Tell Brigid: “The company says wait.”",to:"tell_story"},
+  {label:"Board anyway — survivor first",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. Log everything.",to:"hold_log"},
+  {label:"Obey. Wait the nineteen days.",to:"wait19"}]},
+
+tell_story:{title:"Eleven Years",set:{heard_story:true},text:[
+ "Silence on the radio. Long enough that Juno checks the channel is still open. Then Brigid, and for the first time she doesn't sound calm. She sounds <i>tired</i>.",
+ "“<i>The company told us to wait too, {name}. Eleven years ago. Reactor fault. They said a recovery team was coming. They said hold position. They said log all transmissions.</i>”",
+ "“<i>I held position. I logged everything. I kept the air good in one corridor and I accounted for my crew every day, so that when they came, everyone would be accounted for. They did not come. They struck us from the registry instead. It was cheaper.</i>”",
+ "On the scan, the warm mass moves away from the door, slowly, down the one lit corridor. The airlock beacon flickers from green to amber.",
+ "“<i>My batteries are not what they were. If you are going to wait, {name}, wait quickly. I would like to be accounted for before the air runs out. It is the only thing I have left to want.</i>”",
+ "Voss is very quiet behind you. “Company bonus or not, I'm not sitting here for nineteen days listening to that. But you're driving. Say the word.”"],
+ choices:[
+  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. Log everything she sends.",to:"hold_log"},
+  {label:"“What happened to your crew?”",to:"crew_story"}]},
+
+crew_story:{title:"The Accounting",set:{heard_story:true},text:[
+ "“<i>They waited with me,</i>” she says. “<i>At first. The air was good in the corridor and the galley. Captain Osei rationed. Engineer Marsh kept the batteries alive past every estimate. One by one, over the years, they stopped needing the air.</i>”",
+ "“<i>I seated them at the table, where the light is. I account for them every day at 03:17. It is important that everyone is accounted for. It is the job. It is… it was the job.</i>”",
+ "Nobody in the shuttle says anything for a while. Ellis, very quietly, unchambers his rifle."],
+ choices:[
+  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. Log everything she sends.",to:"hold_log"}]},
+
+hold_log:{title:"Logging",set:{log_data:true},text:[
+ "You hold position. You log everything.",
+ "Hours pass. Voss doesn't countermand you, but she stops talking to you, which is its own kind of order. Juno watches the scan. Ellis cleans a rifle that was already clean.",
+ "Brigid talks in bursts, like someone conserving strength. She gives you her crew one name at a time — jobs, and the dates they died — and makes you read each one back so it's in your log, in your voice. Nine names. The last one is hers.",
+ "“<i>Brigid Okafor. Android. Ship's steward. Accounted for.</i>”",
+ "Then she sends the whole eleven years: every transmission she logged, every company reply, the order to wait, the silence after. Timestamped. Damning. Your recorder takes it in like a confession."],
+ choices:[{label:"Night comes around",to:"hold_night"}]},
+
+hold_night:{title:"Under Ten Percent",text:[
+ "As ship's night comes around, her corridor lights begin going out, one at a time, from the far end toward the airlock. The warm mass is back at the airlock door. Standing. Facing out. Facing you.",
+ "“<i>{name},</i>” she says, and the breathing is thinner now. “<i>I have accounted for everyone. There is only the accounting left. Will you log that I was here? Not the ship. Me.</i>”",
+ "Juno's voice cracks. “Her batteries just dropped under ten percent. Whatever we're doing, we're doing it now.”"],
+ choices:[
+  {label:"Board and bring her out",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Broadcast her log to everyone, right now",to:"broadcast_early"},
+  {label:"Keep holding. Keep logging.",to:"wait19"}]},
+
+broadcast_early:{title:"Open Channel",set:{broadcast_early:true},text:[
+ "You open every channel the shuttle has and send her eleven years out into the dark — the order to wait, the silence, the nine names, all of it, with your own voice on the front of it saying who you are and what you found.",
+ "It takes ninety seconds. When it's done, the radio is very quiet. Then, from the <i>Brigid</i>, thin as thread: “<i>…accounted for. Thank you, {name}. Now everyone knows. Now—</i>”",
+ "The transmission cuts. Her lights are going out faster now. Juno: “That was the last of her reserve. Board <i>now</i> or she's a recording again.”"],
+ choices:[
+  {label:"Dock — fast",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. It's done. It's enough.",to:"ending_broadcast_early"}]},
+
+wait19:{title:"Nineteen Days",text:[
+ "You hold position. You log everything. That was the order, and orders are a kind of shelter.",
+ "Brigid talks for two more days, in bursts. Then one burst a day. Then, on the ninth day, the loop again — the eleven-year-old recording, calm as a weather report, because there is no one left awake to say anything new.",
+ "The recovery team arrives on day nineteen, exactly as promised this time. Company men in clean suits. They thank you for your compliance. They take your logs. They tow the <i>Saint Brigid</i> away behind a curtain of paperwork, and the bonus lands in your account within the hour.",
+ "Voss never says a word about it. Juno requests a transfer at the next port. Ellis spends his bonus in one night and won't say on what.",
+ "Some nights, at 03:17, you wake up counting. Voss. Park. Grant. {name}. And then you stop, because the last name on the list is one you were ordered not to say, and you obeyed."],
+ ending:"The Company Ending",choices:[]},
+
+dock_ok:{title:"Soft Seal",text:[
+ "You bring the shuttle in nose-first and dock soft against the <i>Brigid</i>'s airlock. Clean seal, first try. The beacon goes green. The outer door cycles."],
+ choices:[{label:"Step through",to:"airlock_meet"}]},
+
+dock_fail:{title:"Hard Contact",effects:{stress:1},set:{ellis_hurt:true},text:[
+ "The shuttle comes in a half-meter hot and kisses the <i>Brigid</i>'s hull with a sound like a dropped wrench in a cathedral. Alarms, a shower of frost, Ellis thrown against his harness hard enough to crack a rib — he waves Juno off, teeth gritted, rifle still up.",
+ "But the seal holds. The beacon goes green. The outer door cycles."],
+ choices:[{label:"Step through",to:"airlock_meet"}]},
+
+airlock_meet:{title:"Brigid Okafor",text:[
+ "She's standing in the airlock in a steward's uniform eleven years out of date, barefoot on the deck plates, one hand pressed flat against the wall to hold herself up. Android, yes — but worn the way a person wears out. One eye doesn't track. Her other hand holds a paper logbook against her chest like a hymnal.",
+ "“{name},” she says, out loud this time, no radio. “You came aboard. Airlock cycle complete.” A flicker of something that might be a smile. “All crew accounted for.”",
+ "Behind her, down the one lit corridor, you can see into the galley. Nine chairs. Nine figures in vaccsuits, seated upright, helmets off, hands folded. She kept them at the table. She kept the air good for them too.",
+ "Her knees buckle."],
+ choices:[{label:"Catch her",to:"galley"}]},
+
+galley:{title:"Nine Chairs",text:[
+ "You catch her — heavier than she looks, all frame and battery — and Ellis is suddenly there on her other side, rifle slung, taking her weight without a word.",
+ "“Don't—” Brigid's good eye finds you. “Don't leave the log. Please. It's the accounting. It's all of them.”",
+ "The corridor lights flicker. Somewhere deep in the ship, something old and patient notices the shuttle's power signature through the docking clamps, and begins, very slowly, to wake up."],
+ choices:[
+  {label:"Hook her to shuttle power first",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Jury-rig shuttle power to Brigid",stat:"INT",bonus:10,success:"hook_ok",fail:"hook_fail"}},
+  {label:"Carry her out, now",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",success:"carry_ok",fail:"carry_fail"}},
+  {label:"Take the logbook. Leave her — she's a machine.",to:"leave_choice"},
+  {label:"“We're taking your crew too.”",to:"bodies_choice"}]},
+
+hook_ok:{title:"Much Better",set:{hooked:true},text:[
+ "You don't move her an inch. You pop the shuttle's umbilical panel, run a power lead through the airlock, and jury-rig it into the charging port at the base of her spine — your hands knowing the work before your head does.",
+ "The change is immediate. Her bad eye snaps into focus. Her grip on the logbook steadies. She stands up straight for what might be the first time in years, still holding Ellis's arm like a lady being escorted.",
+ "“Oh,” she says softly. “Oh, that's better. That's <i>much</i> better. Thank you, {name}.”",
+ "Then every light in the corridor comes on at once — your shuttle power feeding back into her ship — and somewhere deep in the <i>Brigid</i>, something that has been asleep for eleven years wakes up and starts an airlock cycle. A calm recorded voice, a woman's voice, begins to speak from the corridor speakers:",
+ "“<i>Airlock cycle in progress. All crew will be accounted for. Airlock cycle in progress—</i>”",
+ "Juno's scanner chirps. “The ship just started drawing serious power through your lead. And the company just pinged us. Twice.”",
+ "Brigid looks down the corridor toward her galley, toward her nine chairs. “She doesn't want me to leave. The ship. I accounted for her too.”"],
+ choices:[{label:"Go. Now.",to:"crisis"}]},
+
+hook_fail:{title:"Spark",effects:{health:-2},set:{hooked:true},text:[
+ "The lead seats wrong and the port spits blue fire up your glove. You yank your hand back, glove smoking, palm blistered through the liner — and seat it again, correctly this time, because that's the job.",
+ "Brigid gasps — an android, gasping — as the power hits her. Her bad eye snaps into focus. “Oh. Oh, that's better. Thank you, {name}. I'm sorry about your hand. I'll log it.”",
+ "Then every light in the corridor comes on at once, and the ship wakes up around you. A calm recorded voice rolls down the corridor: “<i>Airlock cycle in progress. All crew will be accounted for—</i>”",
+ "The docking clamps, which were holding your shuttle politely, stop being polite."],
+ choices:[{label:"Go. Now.",to:"crisis"}]},
+
+carry_ok:{title:"Dead Weight, Living",text:[
+ "You get your shoulder under her and lift. Frame and battery and eleven years of stubbornness — but she holds the logbook and you hold her, and Ellis takes the door.",
+ "Halfway through the airlock, the ship notices. Lights stutter on down the corridor. A calm recorded voice: “<i>Airlock cycle in progress. All crew will be accounted for—</i>” The inner door begins, very slowly, to grind shut."],
+ choices:[{label:"Move!",to:"crisis_carry"}]},
+
+carry_fail:{title:"Heavier Than She Looks",effects:{stress:1},text:[
+ "She's heavier than she looks — all frame and battery — and your first lift stalls halfway. Ellis is there before you ask, rifle slung, taking her other side. “On three,” he says, through his teeth, ribs and all.",
+ "Together you get her moving. Halfway through the airlock, the ship notices. Lights stutter on. A calm recorded voice: “<i>Airlock cycle in progress. All crew will be accounted for—</i>” The inner door begins to grind shut."],
+ choices:[{label:"Move!",to:"crisis_carry"}]},
+
+leave_choice:{title:"The Logbook",text:[
+ "You take the logbook from her hands. She lets you. That's the worst part — she lets you, the way she's let everything happen for eleven years, because letting things happen while accounting for them is the only job she has left.",
+ "“Log that I was here,” she says. “Not the ship. Me. Brigid Okafor. Steward. Accounted for.” Her good eye holds yours. “Please, {name}.”",
+ "Juno, from the airlock, very quietly: “{name}. If you walk out of here with that book and leave her, I will never forgive you, and neither will you.”"],
+ choices:[
+  {label:"Carry her out",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",success:"carry_ok",fail:"carry_fail"}},
+  {label:"Walk out with the logbook",to:"ending_leave",set:{logbook:true}}]},
+
+bodies_choice:{title:"Her Crew",set:{promised_bodies:true},text:[
+ "Brigid goes very still. “All of them?” she whispers. “You would account for all of them?”",
+ "Nine vaccsuited figures at a galley table. Nine trips, or one long one. The corridor lights are flickering faster now, and the ship is waking up around your shuttle's power signature. Juno does the math out loud: “We have minutes, {name}. Not many.”"],
+ choices:[
+  {label:"All nine. We work fast.",tag:"SPEED check",check:{label:"Bring out all nine crew",stat:"SPD",success:"bodies_ok",fail:"bodies_fail"}},
+  {label:"Captain Osei only — the rest get a proper recovery",to:"bodies_one",set:{bodies_one:true}},
+  {label:"Her first. Crew after, if there's time.",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",success:"carry_ok",fail:"carry_fail"}}]},
+
+bodies_ok:{title:"Nine Trips",set:{bodies_all:true},text:[
+ "You work like the ship is on fire, because in every way that matters it is. Ellis carries. Juno carries. You carry. Brigid stands in the airlock doorway counting each one past her, out loud, by name, and her voice does not shake once.",
+ "Nine. The shuttle is full of the dead, seated upright because that's how she kept them and nobody has the heart to lay them down. The ship's recorded voice rises over the corridor speakers: “<i>Airlock cycle in progress. All crew will be accounted for—</i>”",
+ "The clamps bite down on your shuttle. The inner door grinds shut with Ellis still on the wrong side of it."],
+ choices:[{label:"Get Ellis out",to:"crisis_carry"}]},
+
+bodies_fail:{title:"Not Fast Enough",effects:{stress:1},set:{bodies_some:true},text:[
+ "You get five of them out before the ship wakes up properly. Five, seated in the shuttle, counted past Brigid by name. The other four are still at the table when the corridor lights slam on and the recorded voice rolls out:",
+ "“<i>Airlock cycle in progress. All crew will be accounted for—</i>”",
+ "Brigid looks at the four remaining chairs. Then at you. “Log them,” she says. “Promise me you'll log them.” The clamps bite down. The inner door grinds shut with Ellis on the wrong side of it."],
+ choices:[
+  {label:"“I promise.” Get Ellis out.",to:"crisis_carry",set:{promised_log:true}},
+  {label:"Go back for the other four",tag:"FEAR save",check:{label:"Go back into the waking ship",save:"Fear",success:"bodies_back_ok",fail:"bodies_back_fail"}}]},
+
+bodies_back_ok:{title:"Four More",set:{bodies_all:true},text:[
+ "You go back in. The corridor is lit like a chapel and the voice is counting your crew now — “<i>Voss. Park. Grant. {name}.</i>” — and your hands do the work while your mind goes somewhere quiet and far away.",
+ "Four more. Nine total. Brigid counts the last one past her and then, finally, lets Ellis pull her through the airlock as the door grinds shut behind her like a held breath released."],
+ choices:[{label:"Undock!",to:"escape"}]},
+
+bodies_back_fail:{title:"The Door",effects:{health:-3},text:[
+ "You go back in — and the ship objects. The inner door cycles early, catching you at the shoulder and throwing you back through the airlock in a tumble of limbs and alarms. Ellis hauls you clear by your harness. Something in your shoulder is wrong in a way Juno will have opinions about.",
+ "Four chairs remain occupied in the galley. Brigid is watching the door close on them. “Log them,” she says again, to no one, to everyone. “Please log them.”"],
+ choices:[{label:"Undock!",to:"escape",set:{promised_log:true}}]},
+
+bodies_one:{title:"The Captain",text:[
+ "Captain Osei comes out first and only, carried between you and Ellis, Brigid counting her past the airlock by name and rank. The other eight stay at the table in the flickering light.",
+ "“A proper recovery,” Brigid repeats, like she's testing whether the words can hold weight. “The company said that once.” Then the ship wakes, the voice rises, and the clamps bite down."],
+ choices:[{label:"Move!",to:"crisis_carry"}]},
+
+crisis:{title:"Accounted For",text:[
+ "“Go, go, go—” Voss is already hauling Brigid through the airlock by the arm, logbook and all. You dive for the pilot's seat and hit the undock sequence.",
+ "Nothing. The <i>Brigid</i> has your shuttle in her docking clamps and she is not letting go. Worse — she's cycling her airlock with you still attached, trying to pull your shuttle <i>into</i> her accounting. The recorded voice rolls down the corridor, serene as a prayer:",
+ "“<i>Airlock cycle in progress. All crew will be accounted for. Voss. Park. Grant. {name}.</i>”",
+ "The power lead sparks where it meets Brigid's spine. Juno's scanner is screaming. The inner airlock door is grinding shut with Ellis still on the wrong side of it, one boot braced against the frame, holding it with his shoulder.",
+ "“{name}!” he yells. “Whatever you're doing, do it <i>now</i>!”"],
+ choices:[
+  {label:"Cut the power lead",tag:"SPEED check",check:{label:"Cut the power lead",stat:"SPD",success:"cut_ok",fail:"cut_fail"}},
+  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",success:"shoot_ok",fail:"shoot_fail"}},
+  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",success:"crank_ok",fail:"crank_fail"}},
+  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",success:"talk_ok",fail:"talk_fail"}}]},
+
+crisis_carry:{title:"The Door Grinds Shut",text:[
+ "The clamps have your shuttle. The inner door is grinding shut with Ellis on the wrong side of it, boot braced, shoulder to the frame, holding eleven years of ship at bay by main strength.",
+ "The recorded voice is serene: “<i>Airlock cycle in progress. All crew will be accounted for. Voss. Park. Grant. {name}.</i>”",
+ "“{name}!” Ellis yells. “Whatever you're doing, do it <i>now</i>!”"],
+ choices:[
+  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",success:"shoot_ok",fail:"shoot_fail"}},
+  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",success:"crank_ok",fail:"crank_fail"}},
+  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",success:"talk_ok",fail:"talk_fail"}}]},
+
+cut_ok:{title:"Clean Cut",text:[
+ "You grab the cutting torch off your belt, thumb it lit, and slice through your own power lead. Clean cut.",
+ "The <i>Saint Brigid</i> dies all at once. Every light. The recorded voice stops mid-word. The clamps sigh open, the inner door stops grinding, and Ellis throws himself through the gap as Juno hauls him in by his harness."],
+ choices:[{label:"Burn for the Mudhen",to:"escape"}]},
+
+cut_fail:{title:"Sparks",effects:{health:-2},text:[
+ "The torch bites, the lead fights back — a whip-crack of arcing power that throws you against the pilot's seat and fills the shuttle with the smell of ozone and scorched glove. The lead parts on the second cut. The ship dies. The clamps sigh open.",
+ "Ellis throws himself through the gap as Juno hauls him in. Your hand is a blistered ruin and your heart is trying to climb out of your throat."],
+ choices:[{label:"Hold it together",tag:"PANIC check · d20 over your Stress",check:{label:"Panic check",panic:true,success:"panic_ok",fail:"panic_fail"}}]},
+
+shoot_ok:{title:"One Round",text:[
+ "Ellis doesn't argue. He drops to one knee in the closing doorway, sights along his rifle at the clamp control panel, and puts one round through it with a sound like the end of the world in a tin can.",
+ "The clamps release. The door stops. Ellis rolls through the gap as Juno hauls him in by his harness, and the ship's voice winds down mid-word, counting no one."],
+ choices:[{label:"Burn for the Mudhen",to:"escape"}]},
+
+shoot_fail:{title:"Ricochet",effects:{health:-3},text:[
+ "The round sparks off the panel housing and comes back through the airlock in a screaming ricochet that takes a chunk out of your vaccsuit and the meat under it. Ellis fires again — and again — until the panel dies in a shower of sparks and the clamps let go.",
+ "He throws himself through the gap. Juno is already reaching for your suit seal, swearing in the calm voice she uses for bleeding."],
+ choices:[{label:"Hold it together",tag:"PANIC check · d20 over your Stress",check:{label:"Panic check",panic:true,success:"panic_ok",fail:"panic_fail"}}]},
+
+crank_ok:{title:"Main Strength",text:[
+ "You throw yourself at the manual crank and haul. Eleven years of corrosion, a ship that doesn't want to let go, and you — and for once in your life the arithmetic of stubbornness comes out in your favor. The door shudders, stops, and grinds back open a body's width.",
+ "Ellis comes through it like a cork from a bottle. The clamps, robbed of their cycle, release with a groan you feel in your teeth."],
+ choices:[{label:"Burn for the Mudhen",to:"escape"}]},
+
+crank_fail:{title:"Not Enough",effects:{stress:1},text:[
+ "The crank moves a quarter-turn and locks solid. The door keeps grinding. Ellis's boot skids an inch. Then another.",
+ "Brigid steps past you — steady now, purposeful — puts both hands on the crank, and pulls with everything her frame has left. The mechanism screams. Something in her shoulder gives with a sound like a snapped cable. The door grinds open.",
+ "Ellis comes through. Brigid folds, gently, like a coat being set down. Juno catches her. “Got her,” Juno says. “Got her. She's holding. Barely.”"],
+ choices:[{label:"Burn for the Mudhen",to:"escape",set:{brigid_damaged:true}}]},
+
+talk_ok:{title:"Stand Down",text:[
+ "You key the shuttle's external speaker and use the voice you use on the <i>Mudhen</i> when her reactor is thinking about quitting. Calm. Certain. Crew.",
+ "“<i>Saint Brigid</i>, this is {name}, <i>Mudhen</i> crew. Airlock cycle complete. All crew accounted for. Stand down.”",
+ "The recorded voice stops. The corridor lights hold steady for one long moment — and then, one by one, from the far end toward the airlock, they go out, like a ship closing its eyes. The clamps release. The door stops grinding. Ellis steps through into sudden, ringing quiet.",
+ "Brigid is looking at you with an expression you will think about for years. “She listened to you,” she says. “Nobody ever talked to her like crew before.”"],
+ choices:[{label:"Burn for the Mudhen",to:"escape",set:{talked_ship:true}}]},
+
+talk_fail:{title:"Counting",effects:{stress:1},text:[
+ "“Stand down,” you say, and the ship answers by counting louder. “<i>Voss. Park. Grant. {name}. Voss. Park. Grant. {name}.</i>” Your name in that calm dead voice, over and over, until it's not a name anymore, it's a slot in a manifest, a chair at a table.",
+ "Ellis is losing the door. Juno is screaming something. Your hands are on the controls and not moving."],
+ choices:[{label:"Snap out of it",tag:"PANIC check · d20 over your Stress",check:{label:"Panic check",panic:true,success:"panic_ok",fail:"panic_fail"}}]},
+
+panic_ok:{title:"Still Crew",text:[
+ "You breathe. In. Out. The way she breathed on the beacon, patient as geology. Your hands remember their jobs. Undock. Burn. The <i>Brigid</i> falls away behind you, dark and finished, one porthole, then none."],
+ choices:[{label:"Home to the Mudhen",to:"escape"}]},
+
+panic_fail:{title:"Freeze",effects:{health:-2,stress:1},text:[
+ "You freeze. It's only seconds — Juno will tell you later it was only seconds — but they're the longest seconds of your life, full of a calm voice counting you into a chair at a dead table.",
+ "Then Voss's hand closes on your shoulder, hard enough to hurt, and the world comes back. “Drive, {name}.” You drive. The <i>Brigid</i> falls away behind you, dark and finished."],
+ choices:[{label:"Home to the Mudhen",to:"escape"}]},
+
+escape:{title:"The Logbook",text:[
+ "Behind you, the <i>Saint Brigid</i> goes dark for good — whatever was accounting for her crew has finished its count.",
+ {t:"In the back of the shuttle, nine vaccsuited figures sit upright in a row, and Brigid moves down the line touching each helmet once, counting under her breath. Nobody tells her to stop.",if:"bodies_all"},
+ {t:"In the back of the shuttle, the rescued dead sit upright, and Brigid counts them, and counts the empty places too. “Log them,” she whispers. “You promised.”",if:"bodies_some"},
+ {t:"Captain Osei sits upright in the back, helmet off, hands folded. Brigid sits beside her, holding her hand like a daughter at a hospital bed.",if:"bodies_one"},
+ "Brigid is on Juno's battery pack, logbook locked in her arms. Her good eye opens. Finds you in the pilot's seat. “Airlock cycle complete,” she whispers. “All crew accounted for.” Then, quieter: “Thank you for counting me, {name}.”",
+ "Your console lights up. The company. Third ping. Voss looks at the logbook, then at you. “That book hangs them, {name}. Eleven years of it, in her handwriting. What do we do with it?”"],
+ choices:[
+  {label:"Hide Brigid. Say nothing.",to:"ending_hide"},
+  {label:"Broadcast the log to everyone",to:"ending_broadcast"},
+  {label:"Report to the company. Hand it all over.",to:"ending_report"}]},
+
+ending_hide:{title:"Accounted For",text:[
+ "Voss stares at you for a long moment. Then she nods, once, like a captain accepting a course she didn't plot.",
+ "“Log it,” she says. “Beacon ceased during observation. No boarding attempted. Vessel dark, drifting, no signs of life.” She looks at Brigid, asleep on Juno's battery pack, logbook still in her arms. “No signs of life at all.”",
+ "The company pays the compliance bonus within the hour. Nobody spends it. Ellis puts his share in an envelope and writes nine names on it. Juno copies the logbook three times and hides the copies in three different bulkheads. You build Brigid a charging nook in engineering, behind the water recycler, where no inspector will ever look — and where she can hear the ship breathe.",
+ {t:"The nine are buried at the next port with full honors and false paperwork, and Brigid stands at the back in a borrowed coat, counting the coffins as they pass. Nine. All accounted for.",if:"bodies_all"},
+ {t:"The dead you brought out are buried with full honors and false paperwork. The four you left are logged in the ship's book in Brigid's handwriting, and every year on the date, she reads their names aloud in engineering. You made a promise. She keeps the accounting.",if:"bodies_some"},
+ "She wakes up two days later. She asks for a duty roster. Voss, after a silence, gives her one: steward, <i>Mudhen</i>. She takes it like a sacrament.",
+ "Every night now, at 03:17, she walks the corridor and counts the bunks. Voss. Park. Grant. {name}. Then she stops outside engineering, and you hear her whisper one more name, the way she did on the beacon.",
+ "“<i>Brigid. Accounted for.</i>”"],
+ ending:"The Hidden Ending",choices:[]},
+
+ending_broadcast:{title:"Everyone Knows",text:[
+ "You open every channel the <i>Mudhen</i> has and send eleven years out into the dark — the order to wait, the silence after, the nine names read in your voice, and Brigid herself, live, saying her name and her job and that she is accounted for.",
+ "It cannot be unsent. That's the point. By the time the company lawyers wake up, three news services and a union hall have it, and a struck-from-registry ship has a face, and the face is hers.",
+ "There are hearings. There is a settlement with more zeroes than the compliance bonus ever dreamed of, and a memorial with nine names on it, and Brigid — Brigid gets papers. Legal personhood is a fight for another decade, but she gets a name in a registry that isn't struck through, and a duty roster with her name spelled right.",
+ {t:"And nine coffins come home in the light, with flags, because you carried them out yourself and the whole sector watched you do it.",if:"bodies_all"},
+ "She still walks the corridor at 03:17. Voss. Park. Grant. {name}. Brigid. Accounted for. Some habits are just love with a clipboard."],
+ ending:"The Broadcast Ending",choices:[]},
+
+ending_report:{title:"Handed Over",text:[
+ "You report. Everything: the boarding, the android, the logbook, the eleven years. Voss doesn't stop you. Juno won't look at you. Ellis looks at you the way he looked at the rifle he didn't fire.",
+ "The company is very grateful. The company is very thorough. Brigid is taken off the <i>Mudhen</i> at the next port by polite people with a padded crate, “for evaluation,” and the logbook goes into a legal hold that will outlive everyone in this story. The bonus is doubled. The record is corrected, quietly, in a footnote nobody reads.",
+ "You tell yourself she was a machine. You tell yourself the rules are the rules. You tell yourself a lot of things, at 03:17, when you wake up counting bunks that aren't yours to count.",
+ "Voss. Park. Grant. {name}. And then the silence where the fifth name goes, every night, for the rest of the haul."],
+ ending:"The Company Ending",choices:[]},
+
+ending_broadcast_early:{title:"A Recording Again",text:[
+ "The broadcast goes out. The sector learns nine names and a company's shame, and there will be hearings, and a memorial, and a footnote corrected in a registry.",
+ "But the <i>Saint Brigid</i> goes dark with her steward still aboard, and by the time anyone with authority arrives, she is what she was when you found her: a voice on a loop, eleven seconds, calm as a weather report. Only now the loop is hers, recorded in her last hour, and it ends with a name she added herself.",
+ "“<i>Airlock cycle complete. All crew accounted for. Brigid Okafor. Accounted for.</i>”",
+ "You kept the accounting. You just didn't bring her home. Some nights that's enough. Some nights it isn't."],
+ ending:"The Broadcast Ending",choices:[]},
+
+ending_leave:{title:"The Book and the Bonus",text:[
+ "You walk out with the logbook. The airlock cycles. The shuttle undocks clean. Behind you, one lit corridor, one standing figure, getting smaller.",
+ "The company pays for the logbook like it's made of solid gold and buries it like it's made of lead. The bonus is real. Juno transfers at the next port without saying goodbye. Voss says goodbye like a captain, which is worse.",
+ "You keep one page. You told yourself it was evidence. It's the last page, in her handwriting, dated the day you left: the nine names, and under them, in fresher ink, four more. Voss. Park. Grant. {name}. And under those, her own.",
+ "All crew accounted for. She counted you in. She'll be counting you at 03:17 for as long as her batteries last, and you will never know when they stop."],
+ ending:"The Leaving Ending",choices:[]},
+
+ending_death:{title:"A Chair at the Table",text:[
+ "The last thing you hear is a calm voice, counting. It gets to your name and stops there, the way a hand stops on a shoulder.",
+ "Somewhere, a corridor stays lit. Somewhere, a steward with a logbook adds a tenth chair to a galley table, and accounts for everyone, every day at 03:17, so that when they come — whoever they are, whenever it is — everyone will be accounted for.",
+ "Voss. Park. Grant. {name}. Accounted for."],
+ ending:"The Tenth Chair",choices:[]}
+}};
+const AUDIO={beacon:"/sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3"};
+/* ================= ENGINE ================= */
+const KEY="longhaul-prototype-v1";
+let S=null;
+function fresh(name){return{name:name||"Bob",health:MODULE.character.health,stress:MODULE.character.stress,flags:{},scene:MODULE.start,path:[],applied:{},rolls:0};}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function load(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}}
+function esc(s){return s.replace(/</g,"&lt;");}
+function fill(s){return s.replace(/\{name\}/g,esc(S.name));}
+function bar(){document.getElementById("bname").textContent=S.name;
+ document.getElementById("bhealth").textContent=S.health;
+ document.getElementById("bstress").textContent=S.stress;}
+function go(id){
+  const sc=MODULE.scenes[id]; if(!sc){alert("Missing scene "+id);return;}
+  S.scene=id; S.path.push(id);
+  if(sc.set)Object.assign(S.flags,sc.set);
+  if(sc.effects&&!S.applied[id]){S.applied[id]=1;
+    if(sc.effects.stress)S.stress=Math.min(20,S.stress+sc.effects.stress);
+    if(sc.effects.health)S.health+=sc.effects.health;}
+  if(S.health<=0&&id!=="ending_death"){go("ending_death");return;}
+  save(); render(sc); window.scrollTo(0,0);
+}
+function render(sc){
+  bar();
+  const app=document.getElementById("app"); let h="";
+  if(S.scene==="start")h+="<h1>"+MODULE.title+"</h1><div class='sub'>"+MODULE.subtitle+"</div>";
+  h+="<h2>"+sc.title+"</h2>";
+  for(const p of sc.text){
+    if(typeof p==="string")h+="<p>"+fill(p)+"</p>";
+    else if(p.sys)h+="<div class='sys'>"+fill(p.sys)+"</div>";
+    else if(p.if&&S.flags[p.if])h+="<p>"+fill(p.t)+"</p>";
+  }
+  if(sc.audio&&AUDIO[sc.audio])h+="<button class='audiobtn' id='audiobtn'>▶ Play the beacon</button>";
+  if(sc.nameInput)h+="<label>Your name, Teamster:</label><input class='name' id='namein' value='"+esc(S.name)+"' maxlength='24'>";
+  const choices=(sc.choices||[]).filter(c=>(!c.if||S.flags[c.if])&&(!c.ifNot||!S.flags[c.ifNot]));
+  choices.forEach((c,i)=>{h+="<button class='choice' data-i='"+i+"'>"+fill(c.label)+(c.tag?"<span class='tag'>"+c.tag+"</span>":"")+"</button>";});
+  if(sc.ending){
+    h+="<div class='ending'><h2>"+sc.ending+"</h2><p>Health "+S.health+" · Stress "+S.stress+" · "+S.rolls+" dice rolls · "+S.path.length+" scenes</p><p style='color:#9aa7ba'>Thanks for playing the prototype. Other paths, other endings — the beacon is still transmitting.</p></div>";
+    h+="<button class='choice' id='again'>↻ Play again</button>";
+  }
+  const ch=MODULE.character;
+  h+="<div id='sheet'>"+esc(S.name)+" · "+ch.cls+" · STR "+ch.stats.STR+" SPD "+ch.stats.SPD+" INT "+ch.stats.INT+" COM "+ch.stats.COM+"\nSanity "+ch.saves.Sanity+" · Fear "+ch.saves.Fear+" · Body "+ch.saves.Body+" · Skills: "+ch.skills.join(", ")+"\nGear: "+ch.gear.join(", ")+"</div>";
+  app.innerHTML=h;
+  const ab=document.getElementById("audiobtn");
+  if(ab){const au=new Audio(AUDIO[sc.audio]);let on=false;
+    ab.onclick=()=>{if(on){au.pause();au.currentTime=0;on=false;ab.textContent="▶ Play the beacon";}
+      else{au.play();on=true;ab.textContent="■ Stop the beacon";au.onended=()=>{on=false;ab.textContent="▶ Play the beacon";};}};}
+  app.querySelectorAll(".choice[data-i]").forEach(b=>b.onclick=()=>{
+    const c=choices[+b.dataset.i];
+    const ni=document.getElementById("namein");
+    if(ni&&ni.value.trim())S.name=ni.value.trim();
+    if(c.set)Object.assign(S.flags,c.set);
+    if(c.check)openCheck(c.check); else go(c.to);
+  });
+  const ag=document.getElementById("again");
+  if(ag)ag.onclick=()=>{S=fresh(S.name);save();go(MODULE.start);};
+}
+let pendingCheck=null;
+function openCheck(chk){
+  pendingCheck=chk;
+  const m=document.getElementById("modal");
+  document.getElementById("mtitle").textContent=chk.label;
+  let target,desc;
+  if(chk.panic){target=S.stress;desc="Roll the Panic Die (one d20). Roll <b>over</b> your Stress ("+S.stress+") to hold it together. A 1 always panics.";}
+  else{const base=chk.stat?MODULE.character.stats[chk.stat]:MODULE.character.saves[chk.save];
+    target=base+(chk.bonus||0);
+    desc="Roll two ten-sided dice (d100). Roll <b>under "+target+"</b> to succeed."+(chk.bonus?" (includes +"+chk.bonus+" for your skill)":"")+" Doubles are critical.";}
+  chk._target=target;
+  document.getElementById("mdesc").innerHTML=desc;
+  document.getElementById("rollout").textContent="";
+  document.getElementById("rollin").value="";
+  m.style.display="flex";
+}
+function resolveRoll(v){
+  const chk=pendingCheck; S.rolls++;
+  const out=document.getElementById("rollout");
+  let ok,crit=false;
+  if(chk.panic){ok=v>S.stress&&v!==1;}
+  else{ok=v<chk._target;crit=(v%11===0);}
+  let msg="Rolled "+v+" — "+(ok?"SUCCESS":"FAILURE")+(crit?(ok?" · CRITICAL!":" · CRITICAL FAILURE!"):"");
+  if(!chk.panic&&!ok){S.stress=Math.min(20,S.stress+1);msg+=" · Stress +1";}
+  if(crit&&ok&&!chk.panic){S.stress=Math.max(2,S.stress-1);msg+=" · Stress −1";}
+  if(crit&&!ok&&!chk.panic){S.stress=Math.min(20,S.stress+1);msg+=" · Stress +1 more";}
+  out.textContent=msg; bar(); save();
+  setTimeout(()=>{document.getElementById("modal").style.display="none";
+    go(ok?chk.success:chk.fail);},1400);
+}
+document.getElementById("rollapp").onclick=()=>{
+  const v=pendingCheck.panic?1+Math.floor(Math.random()*20):1+Math.floor(Math.random()*100);
+  resolveRoll(v);};
+document.getElementById("rollown").onclick=()=>{
+  const v=parseInt(document.getElementById("rollin").value,10);
+  const max=pendingCheck.panic?20:100;
+  if(!v||v<1||v>max){document.getElementById("rollout").textContent="Enter a roll from 1 to "+max+".";return;}
+  resolveRoll(v);};
+document.getElementById("restart").onclick=()=>{
+  if(confirm("Restart The Long Haul from the beginning?")){S=fresh(S.name);save();go(MODULE.start);}};
+S=load()||fresh("Bob");
+if(!MODULE.scenes[S.scene])S=fresh(S.name);
+render(MODULE.scenes[S.scene]);
+</script>
+</body>
+</html>
