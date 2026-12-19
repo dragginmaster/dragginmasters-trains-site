@@ -29,12 +29,17 @@
   #modal input{width:100%;font-size:24px;padding:12px;border-radius:10px;border:1px solid #46536b;background:#0b0e13;color:#fff;text-align:center;margin:10px 0}
   #rollout{font-family:ui-monospace,monospace;font-size:17px;min-height:26px;text-align:center;color:#e8c877}
   input.name{width:100%;font-size:20px;padding:13px;border-radius:10px;border:1px solid #46536b;background:#131922;color:#fff;margin:6px 0 16px;font-family:inherit}
+  .classcard{display:block;width:100%;text-align:left;background:#1a2230;color:#f0ead8;border:2px solid #46536b;border-radius:12px;padding:16px 18px;margin:0 0 12px;font-size:17px;font-family:inherit;cursor:pointer}
+  .classcard.sel{border-color:#e8c877;background:#26324a}
+  .classcard b{color:#e8c877;font-size:20px}
+  .classcard .mods{color:#9aa7ba;font-family:ui-monospace,monospace;font-size:13.5px;display:block;margin-top:5px}
+  .statgrid{background:#131922;border:1px solid #2a3446;border-radius:12px;padding:14px 18px;font-family:ui-monospace,monospace;font-size:16px;margin:0 0 14px;white-space:pre-wrap}
   .ending{border:2px solid #b08d3e;border-radius:14px;padding:18px;background:#131922;margin-top:10px}
 </style>
 </head>
 <body>
 <div id="bar">
-  <span><b id="bname">Bob</b> · Teamster</span>
+  <span><b id="bname">Bob</b> · <span id="bcls">Teamster</span></span>
   <span>Health <b id="bhealth">20</b></span>
   <span>Stress <b id="bstress">2</b></span>
   <span class="sp"></span>
@@ -63,10 +68,13 @@ const MODULE = {
     gear:["vaccsuit","toolset","crowbar","flashlight","patch kit","radio","revolver (6)","cutting torch"]},
   scenes:{
 start:{title:"The Long Haul",text:[
- "You are crew aboard the <i>Mudhen</i>, a beat-up ore hauler three weeks out from anywhere, running a skeleton crew of four. You drive her, and you fix her, and tonight both of those are about to matter.",
- "Captain Voss. Juno Park, medic. Ellis Grant, ex-Marine security. And you — Teamster, mechanic, the only hands aboard that know every rattle in her hull.",
+ "You are crew aboard the <i>Mudhen</i>, a beat-up ore hauler three weeks out from anywhere, running a skeleton crew of four.",
+ "Captain Voss. Juno Park, medic. Ellis Grant, ex-Marine security. And you.",
+ {t:"Teamster, mechanic — you drive her and you fix her, and tonight both of those are about to matter.",ifClass:"Teamster"},
+ {t:"Marine — ship's security alongside Ellis, and the steadiest hands aboard when things go loud. Tonight is about to test that.",ifClass:"Marine"},
+ {t:"Scientist — the <i>Mudhen</i>'s brain, keeper of her instruments and her questions. Tonight is about to give you a question with teeth.",ifClass:"Scientist"},
+ {t:"Android — ship's synthetic, tireless, precise, and very nearly one of the crew. Tonight you will meet someone who understands that 'very nearly' better than anyone.",ifClass:"Android"},
  {sys:"How to play: read the scene, tap a choice. Sometimes the story asks for a dice roll — roll under your number on two ten-sided dice. Roll in the app, or roll your own real dice and enter the result. Failed rolls add Stress and make things worse, never impossible. Your progress saves automatically."}],
- nameInput:true,
  choices:[{label:"Begin — 03:17 ship time",to:"wake"}]},
 
 wake:{title:"03:17",text:[
@@ -75,7 +83,7 @@ wake:{title:"03:17",text:[
  "In the galley, Voss is already suited up, helmet under one arm. Juno is checking her medkit for the third time. Ellis says nothing and checks his rifle for the third time. The beacon is on the screen: audio only, eleven seconds, looped."],
  choices:[
   {label:"Listen to the beacon loop",to:"listen"},
-  {label:"Take it to your bench and clean up the audio",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Clean up the audio",stat:"INT",bonus:10,success:"clean_ok",fail:"clean_fail"}},
+  {label:"Take it to your bench and clean up the audio",tag:"INTELLECT check · skills help",check:{label:"Clean up the audio",stat:"INT",bonusByClass:{Teamster:10,Scientist:10,Android:10},success:"clean_ok",fail:"clean_fail"}},
   {label:"Skip it. Suit up and go see for yourself",to:"shuttle",set:{uninformed:true}}]},
 
 listen:{title:"The Loop",audio:"beacon",text:[
@@ -83,8 +91,8 @@ listen:{title:"The Loop",audio:"beacon",text:[
  "A woman's voice, calm as a weather report: <i>“—airlock cycle complete. All crew accounted for. Airlock cycle complete. All crew accounted for—”</i>",
  "Under her voice there's a hiss, rhythmic, like a suit respirator close to a mic. Every third repeat, something metallic clunks in the background, far away. The timestamp on the recording is eleven years old. The beacon transmitting it is not."],
  choices:[
-  {label:"Listen closer — is that clunk moving?",tag:"INTELLECT check",check:{label:"Pick the loop apart",stat:"INT",success:"listen_ok",fail:"listen_fail"}},
-  {label:"Clean it up properly at your bench",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Clean up the audio",stat:"INT",bonus:10,success:"clean_ok",fail:"clean_fail"}},
+  {label:"Listen closer — is that clunk moving?",tag:"INTELLECT check",check:{label:"Pick the loop apart",stat:"INT",adv:["Scientist","Android"],success:"listen_ok",fail:"listen_fail"}},
+  {label:"Clean it up properly at your bench",tag:"INTELLECT check · skills help",check:{label:"Clean up the audio",stat:"INT",bonusByClass:{Teamster:10,Scientist:10,Android:10},success:"clean_ok",fail:"clean_fail"}},
   {label:"Enough. Suit up",to:"shuttle"}]},
 
 listen_ok:{title:"Underneath",text:[
@@ -96,7 +104,7 @@ listen_fail:{title:"Inventing Differences",effects:{stress:1},text:[
  "Eleven seconds, over and over, and your ears start inventing differences that may not be there. Is the clunk closer that time? Was that a voice?",
  "Juno reaches past you and turns it down. “Eleven years,” she says. “If that recording's really eleven years old, nobody's been answering it. So who turned the beacon back on?”"],
  choices:[
-  {label:"Clean it up at your bench",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Clean up the audio",stat:"INT",bonus:10,success:"clean_ok",fail:"clean_fail"}},
+  {label:"Clean it up at your bench",tag:"INTELLECT check · skills help",check:{label:"Clean up the audio",stat:"INT",bonusByClass:{Teamster:10,Scientist:10,Android:10},success:"clean_ok",fail:"clean_fail"}},
   {label:"Suit up and go look",to:"shuttle"}]},
 
 clean_ok:{title:"Two Layers",set:{whisper:true,live_layer:true},text:[
@@ -124,8 +132,8 @@ shuttle:{title:"Approach",text:[
  "Voss, strapped in behind you: “Your approach, {name}.”"],
  choices:[
   {label:"Hail her on radio",to:"hail"},
-  {label:"Break off and scan her first",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",success:"scan_ok",fail:"scan_fail"}},
-  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Break off and scan her first",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",bonusByClass:{Scientist:10,Android:10},success:"scan_ok",fail:"scan_fail"}},
+  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Report to the company first",to:"report"}]},
 
 hail:{title:"Contact",text:[
@@ -133,6 +141,7 @@ hail:{title:"Contact",text:[
  "Static. Then the respirator hiss, close and clear now. Breathing. Slow. Patient.",
  "Then the woman's voice — the same voice from the eleven-year-old recording, not aged a day: “<i>Mudhen, this is Saint Brigid. Airlock cycle complete. All crew accounted for.</i>” A pause. The breathing stops, the way it stopped in the loop.",
  "“<i>{name}. Are you accounted for?</i>”",
+ {t:"Then, after a pause that feels different from the others: “<i>…One of mine. I can hear it in how you breathe. Or don't.</i>”",ifClass:"Android"},
  "Behind you, nobody says a word. Voss's hand finds the back of your seat and stays there."],
  choices:[
   {label:"“Who am I speaking to?”",to:"who"},
@@ -144,7 +153,7 @@ listen_silence:{title:"Listening",effects:{stress:1},text:[
  "After a full minute, gently: “<i>Take your time, {name}. I have accounted for the time as well.</i>”"],
  choices:[
   {label:"“Who am I speaking to?”",to:"who"},
-  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}}]},
+  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}}]},
 
 who:{title:"Brigid",set:{met_brigid:true},text:[
  "The breathing resumes. In. Out. In. “<i>I am the one who accounts for the crew.</i>”",
@@ -152,8 +161,8 @@ who:{title:"Brigid",set:{met_brigid:true},text:[
  "Juno leans forward between the seats, whispering even though the mic is closed. “Ships this class don't have an AI that talks like that. They barely have an AI that <i>talks</i>.”",
  "“And captains don't keep air good for eleven years on a scrapped hull,” Ellis says."],
  choices:[
-  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
-  {label:"Scan her before anyone goes in",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",success:"scan_ok",fail:"scan_fail"}},
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Scan her before anyone goes in",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",bonusByClass:{Scientist:10,Android:10},success:"scan_ok",fail:"scan_fail"}},
   {label:"Report to the company first",to:"report"}]},
 
 howmany:{title:"Nine",set:{met_brigid:true},text:[
@@ -161,7 +170,7 @@ howmany:{title:"Nine",set:{met_brigid:true},text:[
  "Nine crew on a ship this class. Nine names she can recite like a rosary. Juno is doing the math on eleven years of air and food and not liking any of the answers."],
  choices:[
   {label:"“Who am I speaking to?”",to:"who"},
-  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Report to the company first",to:"report"}]},
 
 scan_ok:{title:"One Warm Mass",set:{scanned:true},text:[
@@ -169,7 +178,7 @@ scan_ok:{title:"One Warm Mass",set:{scanned:true},text:[
  "The scan is clean: reactor cold, running on batteries and solar skin. Life support alive in exactly one section — the airlock and the corridor behind it. The rest of the ship is vacuum-cold. And there's one warm mass, roughly person-sized, standing very still just inside that airlock. Standing. Waiting. Facing the door.",
  "The radio crackles. “<i>You are going around in circles, {name}. I counted. Are you accounted for, or are you lost?</i>”"],
  choices:[
-  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Report to the company first",to:"report"},
   {label:"Hail her",to:"hail",ifNot:"met_brigid"}]},
 
@@ -179,7 +188,7 @@ scan_fail:{title:"Muddy Readings",effects:{stress:1},text:[
  "The radio crackles. “<i>You are going around in circles, {name}. I counted. Are you accounted for, or are you lost?</i>”",
  "Ellis chambers a round. “I vote we find out what that warm mass is before it finds out what we are.”"],
  choices:[
-  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Report to the company first",to:"report"},
   {label:"Hail her",to:"hail",ifNot:"met_brigid"}]},
 
@@ -190,7 +199,7 @@ report:{title:"The Company Replies",set:{company_order:true},text:[
  "Juno is watching the portholes. The lit one has stopped moving. It's facing you now, steady. “Nineteen days. If there's a person in a suit in there breathing through a mic, {name}, she doesn't have nineteen days. She might not have nineteen hours.”"],
  choices:[
   {label:"Tell Brigid: “The company says wait.”",to:"tell_story"},
-  {label:"Board anyway — survivor first",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Board anyway — survivor first",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Hold position. Log everything.",to:"hold_log"},
   {label:"Obey. Wait the nineteen days.",to:"wait19"}]},
 
@@ -202,7 +211,7 @@ tell_story:{title:"Eleven Years",set:{heard_story:true},text:[
  "“<i>My batteries are not what they were. If you are going to wait, {name}, wait quickly. I would like to be accounted for before the air runs out. It is the only thing I have left to want.</i>”",
  "Voss is very quiet behind you. “Company bonus or not, I'm not sitting here for nineteen days listening to that. But you're driving. Say the word.”"],
  choices:[
-  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Hold position. Log everything she sends.",to:"hold_log"},
   {label:"“What happened to your crew?”",to:"crew_story"}]},
 
@@ -211,7 +220,7 @@ crew_story:{title:"The Accounting",set:{heard_story:true},text:[
  "“<i>I seated them at the table, where the light is. I account for them every day at 03:17. It is important that everyone is accounted for. It is the job. It is… it was the job.</i>”",
  "Nobody in the shuttle says anything for a while. Ellis, very quietly, unchambers his rifle."],
  choices:[
-  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Hold position. Log everything she sends.",to:"hold_log"}]},
 
 hold_log:{title:"Logging",set:{log_data:true},text:[
@@ -227,7 +236,7 @@ hold_night:{title:"Under Ten Percent",text:[
  "“<i>{name},</i>” she says, and the breathing is thinner now. “<i>I have accounted for everyone. There is only the accounting left. Will you log that I was here? Not the ship. Me.</i>”",
  "Juno's voice cracks. “Her batteries just dropped under ten percent. Whatever we're doing, we're doing it now.”"],
  choices:[
-  {label:"Board and bring her out",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Board and bring her out",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Broadcast her log to everyone, right now",to:"broadcast_early"},
   {label:"Keep holding. Keep logging.",to:"wait19"}]},
 
@@ -236,7 +245,7 @@ broadcast_early:{title:"Open Channel",set:{broadcast_early:true},text:[
  "It takes ninety seconds. When it's done, the radio is very quiet. Then, from the <i>Brigid</i>, thin as thread: “<i>…accounted for. Thank you, {name}. Now everyone knows. Now—</i>”",
  "The transmission cuts. Her lights are going out faster now. Juno: “That was the last of her reserve. Board <i>now</i> or she's a recording again.”"],
  choices:[
-  {label:"Dock — fast",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",success:"dock_ok",fail:"dock_fail"}},
+  {label:"Dock — fast",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
   {label:"Hold position. It's done. It's enough.",to:"ending_broadcast_early"}]},
 
 wait19:{title:"Nineteen Days",text:[
@@ -260,6 +269,8 @@ airlock_meet:{title:"Brigid Okafor",text:[
  "She's standing in the airlock in a steward's uniform eleven years out of date, barefoot on the deck plates, one hand pressed flat against the wall to hold herself up. Android, yes — but worn the way a person wears out. One eye doesn't track. Her other hand holds a paper logbook against her chest like a hymnal.",
  "“{name},” she says, out loud this time, no radio. “You came aboard. Airlock cycle complete.” A flicker of something that might be a smile. “All crew accounted for.”",
  "Behind her, down the one lit corridor, you can see into the galley. Nine chairs. Nine figures in vaccsuits, seated upright, helmets off, hands folded. She kept them at the table. She kept the air good for them too.",
+ {t:"Her good eye fixes on you and something in her face changes — recognition, of a kind no human aboard could give her. “You kept your crew too,” she says. “I can tell. It's in how you stand.”",ifClass:"Android"},
+ {t:"Your instruments are already telling you what your eyes confirm: battery chemistry eleven years past spec, frame servos worn to tolerance and beyond. She is running on maintenance and willpower.",ifClass:"Scientist"},
  "Her knees buckle."],
  choices:[{label:"Catch her",to:"galley"}]},
 
@@ -268,10 +279,11 @@ galley:{title:"Nine Chairs",text:[
  "“Don't—” Brigid's good eye finds you. “Don't leave the log. Please. It's the accounting. It's all of them.”",
  "The corridor lights flicker. Somewhere deep in the ship, something old and patient notices the shuttle's power signature through the docking clamps, and begins, very slowly, to wake up."],
  choices:[
-  {label:"Hook her to shuttle power first",tag:"INTELLECT check · Jury-Rigging helps",check:{label:"Jury-rig shuttle power to Brigid",stat:"INT",bonus:10,success:"hook_ok",fail:"hook_fail"}},
-  {label:"Carry her out, now",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",success:"carry_ok",fail:"carry_fail"}},
+  {label:"Hook her to shuttle power first",tag:"INTELLECT check · skills help",check:{label:"Jury-rig shuttle power to Brigid",stat:"INT",bonusByClass:{Teamster:10,Android:10,Scientist:5},success:"hook_ok",fail:"hook_fail"}},
+  {label:"Carry her out, now",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}},
   {label:"Take the logbook. Leave her — she's a machine.",to:"leave_choice"},
-  {label:"“We're taking your crew too.”",to:"bodies_choice"}]},
+  {label:"“We're taking your crew too.”",to:"bodies_choice"},
+  {label:"Speak to her machine to machine",tag:"Android",ifClass:"Android",to:"android_talk"}]},
 
 hook_ok:{title:"Much Better",set:{hooked:true},text:[
  "You don't move her an inch. You pop the shuttle's umbilical panel, run a power lead through the airlock, and jury-rig it into the charging port at the base of her spine — your hands knowing the work before your head does.",
@@ -305,16 +317,16 @@ leave_choice:{title:"The Logbook",text:[
  "“Log that I was here,” she says. “Not the ship. Me. Brigid Okafor. Steward. Accounted for.” Her good eye holds yours. “Please, {name}.”",
  "Juno, from the airlock, very quietly: “{name}. If you walk out of here with that book and leave her, I will never forgive you, and neither will you.”"],
  choices:[
-  {label:"Carry her out",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",success:"carry_ok",fail:"carry_fail"}},
+  {label:"Carry her out",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}},
   {label:"Walk out with the logbook",to:"ending_leave",set:{logbook:true}}]},
 
 bodies_choice:{title:"Her Crew",set:{promised_bodies:true},text:[
  "Brigid goes very still. “All of them?” she whispers. “You would account for all of them?”",
  "Nine vaccsuited figures at a galley table. Nine trips, or one long one. The corridor lights are flickering faster now, and the ship is waking up around your shuttle's power signature. Juno does the math out loud: “We have minutes, {name}. Not many.”"],
  choices:[
-  {label:"All nine. We work fast.",tag:"SPEED check",check:{label:"Bring out all nine crew",stat:"SPD",success:"bodies_ok",fail:"bodies_fail"}},
+  {label:"All nine. We work fast.",tag:"SPEED check",check:{label:"Bring out all nine crew",stat:"SPD",adv:["Marine"],success:"bodies_ok",fail:"bodies_fail"}},
   {label:"Captain Osei only — the rest get a proper recovery",to:"bodies_one",set:{bodies_one:true}},
-  {label:"Her first. Crew after, if there's time.",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",success:"carry_ok",fail:"carry_fail"}}]},
+  {label:"Her first. Crew after, if there's time.",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}}]},
 
 bodies_ok:{title:"Nine Trips",set:{bodies_all:true},text:[
  "You work like the ship is on fire, because in every way that matters it is. Ellis carries. Juno carries. You carry. Brigid stands in the airlock doorway counting each one past her, out loud, by name, and her voice does not shake once.",
@@ -352,19 +364,27 @@ crisis:{title:"Accounted For",text:[
  "The power lead sparks where it meets Brigid's spine. Juno's scanner is screaming. The inner airlock door is grinding shut with Ellis still on the wrong side of it, one boot braced against the frame, holding it with his shoulder.",
  "“{name}!” he yells. “Whatever you're doing, do it <i>now</i>!”"],
  choices:[
-  {label:"Cut the power lead",tag:"SPEED check",check:{label:"Cut the power lead",stat:"SPD",success:"cut_ok",fail:"cut_fail"}},
-  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",success:"shoot_ok",fail:"shoot_fail"}},
-  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",success:"crank_ok",fail:"crank_fail"}},
-  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",success:"talk_ok",fail:"talk_fail"}}]},
+  {label:"Cut the power lead",tag:"SPEED check",check:{label:"Cut the power lead",stat:"SPD",adv:["Teamster"],success:"cut_ok",fail:"cut_fail"}},
+  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",adv:["Marine"],success:"shoot_ok",fail:"shoot_fail"}},
+  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",adv:["Marine"],success:"crank_ok",fail:"crank_fail"}},
+  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",adv:["Android","Scientist"],success:"talk_ok",fail:"talk_fail"}}]},
+
+android_talk:{title:"Machine to Machine",text:[
+ "You open a direct channel, synthetic to synthetic, and send her your diagnostic handshake — the polite fiction androids exchange instead of a heartbeat. Hers comes back slow, corrupted at the edges, and utterly sincere.",
+ "“<i>You came back for your crew,</i>” she sends. “<i>They always say we don't. Log this: Brigid Okafor was not alone at the end.</i>” Her grip on the logbook eases. She lets you take her weight like it's the first rest she's had in eleven years."],
+ choices:[
+  {label:"Hook her to shuttle power",tag:"INTELLECT check · skills help",check:{label:"Jury-rig shuttle power to Brigid",stat:"INT",bonusByClass:{Android:10,Teamster:10,Scientist:5},success:"hook_ok",fail:"hook_fail"}},
+  {label:"Carry her out",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}}]},
 
 crisis_carry:{title:"The Door Grinds Shut",text:[
  "The clamps have your shuttle. The inner door is grinding shut with Ellis on the wrong side of it, boot braced, shoulder to the frame, holding eleven years of ship at bay by main strength.",
  "The recorded voice is serene: “<i>Airlock cycle in progress. All crew will be accounted for. Voss. Park. Grant. {name}.</i>”",
  "“{name}!” Ellis yells. “Whatever you're doing, do it <i>now</i>!”"],
  choices:[
-  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",success:"shoot_ok",fail:"shoot_fail"}},
-  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",success:"crank_ok",fail:"crank_fail"}},
-  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",success:"talk_ok",fail:"talk_fail"}}]},
+  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",adv:["Marine"],success:"shoot_ok",fail:"shoot_fail"}},
+  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",adv:["Marine"],success:"crank_ok",fail:"crank_fail"}},
+  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",adv:["Android","Scientist"],success:"talk_ok",fail:"talk_fail"}},
+  {label:"Take the door yourself — Marine to Marine",tag:"Marine · STRENGTH check",ifClass:"Marine",check:{label:"Hold the airlock door",stat:"STR",adv:["Marine"],success:"crank_ok",fail:"crank_fail"}}]},
 
 cut_ok:{title:"Clean Cut",text:[
  "You grab the cutting torch off your belt, thumb it lit, and slice through your own power lead. Clean cut.",
@@ -438,7 +458,9 @@ ending_hide:{title:"Accounted For",text:[
  {t:"The dead you brought out are buried with full honors and false paperwork. The four you left are logged in the ship's book in Brigid's handwriting, and every year on the date, she reads their names aloud in engineering. You made a promise. She keeps the accounting.",if:"bodies_some"},
  "She wakes up two days later. She asks for a duty roster. Voss, after a silence, gives her one: steward, <i>Mudhen</i>. She takes it like a sacrament.",
  "Every night now, at 03:17, she walks the corridor and counts the bunks. Voss. Park. Grant. {name}. Then she stops outside engineering, and you hear her whisper one more name, the way she did on the beacon.",
- "“<i>Brigid. Accounted for.</i>”"],
+ "“<i>Brigid. Accounted for.</i>”",
+ {t:"Some nights she stops outside your charging alcove instead, and counts you twice — once as crew, once as kin. You have never corrected her. Androids are not supposed to need that. You have stopped mentioning it in your logs.",ifClass:"Android"},
+ {t:"You keep a private file now, labeled with nine names and a tenth added later. Some nights you open it just to check the accounting balances. It does. She taught you that.",ifClass:"Scientist"}],
  ending:"The Hidden Ending",choices:[]},
 
 ending_broadcast:{title:"Everyone Knows",text:[
@@ -477,15 +499,50 @@ ending_death:{title:"A Chair at the Table",text:[
  ending:"The Tenth Chair",choices:[]}
 }};
 const AUDIO={beacon:"/sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3"};
+/* ================= CLASSES ================= */
+const CLASSES={
+ Marine:{desc:"Ship's security. Combat, body, and nerve — the one who holds the door.",
+  mods:"+10 Combat · +10 Body · +20 Fear · +1 Max Wounds",
+  skills:["Military Training","Athletics","Hand-to-Hand"],
+  gear:["vaccsuit","rifle","combat knife","flashlight","stimpak","radio","cutting torch"],maxWounds:3},
+ Teamster:{desc:"Mechanic and driver. A little of everything — the one who keeps the ship alive.",
+  mods:"+5 all stats · +10 all saves",
+  skills:["Industrial Equipment","Jury-Rigging","Zero-G"],
+  gear:["vaccsuit","toolset","crowbar","flashlight","patch kit","radio","revolver (6)","cutting torch"],maxWounds:2},
+ Scientist:{desc:"The ship's brain. Intellect and sanity — the one who understands the horrible thing.",
+  mods:"+10 Intellect · +5 Intellect · +30 Sanity",
+  skills:["Computers","Pathology","First Aid"],
+  gear:["vaccsuit","scanner","sample kit","flashlight","medkit","radio","cutting torch"],maxWounds:2},
+ Android:{desc:"Ship's synthetic. Brilliant and nearly fearless — and not quite a person. Brigid will notice.",
+  mods:"+20 Intellect · −10 Combat · +60 Fear · +1 Max Wounds",
+  skills:["Computers","Linguistics","Zero-G"],
+  gear:["vaccsuit","diagnostic kit","flashlight","patch kit","radio","cutting torch"],maxWounds:3}};
+function d10(){return 1+Math.floor(Math.random()*10);}
+function rollChar(cls){
+  const c=CLASSES[cls];
+  const stats={STR:25+d10()+d10(),SPD:25+d10()+d10(),INT:25+d10()+d10(),COM:25+d10()+d10()};
+  const saves={Sanity:10+d10()+d10(),Fear:10+d10()+d10(),Body:10+d10()+d10()};
+  if(cls==="Marine"){stats.COM+=10;saves.Body+=10;saves.Fear+=20;}
+  if(cls==="Teamster"){for(const k in stats)stats[k]+=5;for(const k in saves)saves[k]+=10;}
+  if(cls==="Scientist"){stats.INT+=15;saves.Sanity+=30;}
+  if(cls==="Android"){stats.INT+=20;stats.COM-=10;saves.Fear+=60;}
+  const health=10+d10();
+  return{cls:cls,stats:stats,saves:saves,skills:c.skills.slice(),gear:c.gear.slice(),
+    maxHealth:health,maxWounds:c.maxWounds};}
+function bobPreset(){return{cls:"Teamster",stats:{STR:40,SPD:40,INT:39,COM:46},
+  saves:{Sanity:31,Fear:36,Body:32},skills:CLASSES.Teamster.skills.slice(),
+  gear:CLASSES.Teamster.gear.slice(),maxHealth:20,maxWounds:2};}
 /* ================= ENGINE ================= */
-const KEY="longhaul-prototype-v1";
+const KEY="longhaul-prototype-v2";
 let S=null;
-function fresh(name){return{name:name||"Bob",health:MODULE.character.health,stress:MODULE.character.stress,flags:{},scene:MODULE.start,path:[],applied:{},rolls:0};}
+function fresh(name){return{name:name||"Bob",char:bobPreset(),health:20,wounds:0,stress:2,flags:{},scene:MODULE.start,path:[],applied:{},rolls:0,creating:true};}
+function beginRun(){S.health=S.char.maxHealth;S.wounds=0;S.stress=2;S.flags={};S.path=[];S.applied={};S.rolls=0;S.creating=false;go(MODULE.start);}
 function save(){localStorage.setItem(KEY,JSON.stringify(S));}
 function load(){try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}}
 function esc(s){return s.replace(/</g,"&lt;");}
 function fill(s){return s.replace(/\{name\}/g,esc(S.name));}
 function bar(){document.getElementById("bname").textContent=S.name;
+ document.getElementById("bcls").textContent=S.char.cls;
  document.getElementById("bhealth").textContent=S.health;
  document.getElementById("bstress").textContent=S.stress;}
 function go(id){
@@ -495,7 +552,11 @@ function go(id){
   if(sc.effects&&!S.applied[id]){S.applied[id]=1;
     if(sc.effects.stress)S.stress=Math.min(20,S.stress+sc.effects.stress);
     if(sc.effects.health)S.health+=sc.effects.health;}
-  if(S.health<=0&&id!=="ending_death"){go("ending_death");return;}
+  if(S.health<=0&&id!=="ending_death"){
+    if(S.wounds<S.char.maxWounds-1){S.wounds++;S.health=S.char.maxHealth+S.health;
+      S.stress=Math.min(20,S.stress+1);S.flags["wounded"+S.wounds]=true;
+      if(S.health<=0&&S.wounds<S.char.maxWounds-1){S.wounds++;S.health=S.char.maxHealth+S.health;}}
+    else{go("ending_death");return;}}
   save(); render(sc); window.scrollTo(0,0);
 }
 function render(sc){
@@ -507,17 +568,17 @@ function render(sc){
     if(typeof p==="string")h+="<p>"+fill(p)+"</p>";
     else if(p.sys)h+="<div class='sys'>"+fill(p.sys)+"</div>";
     else if(p.if&&S.flags[p.if])h+="<p>"+fill(p.t)+"</p>";
+    else if(p.ifClass&&S.char.cls===p.ifClass)h+="<p>"+fill(p.t)+"</p>";
   }
   if(sc.audio&&AUDIO[sc.audio])h+="<button class='audiobtn' id='audiobtn'>▶ Play the beacon</button>";
-  if(sc.nameInput)h+="<label>Your name, Teamster:</label><input class='name' id='namein' value='"+esc(S.name)+"' maxlength='24'>";
-  const choices=(sc.choices||[]).filter(c=>(!c.if||S.flags[c.if])&&(!c.ifNot||!S.flags[c.ifNot]));
+  const choices=(sc.choices||[]).filter(c=>(!c.if||S.flags[c.if])&&(!c.ifNot||!S.flags[c.ifNot])&&(!c.ifClass||S.char.cls===c.ifClass));
   choices.forEach((c,i)=>{h+="<button class='choice' data-i='"+i+"'>"+fill(c.label)+(c.tag?"<span class='tag'>"+c.tag+"</span>":"")+"</button>";});
   if(sc.ending){
-    h+="<div class='ending'><h2>"+sc.ending+"</h2><p>Health "+S.health+" · Stress "+S.stress+" · "+S.rolls+" dice rolls · "+S.path.length+" scenes</p><p style='color:#9aa7ba'>Thanks for playing the prototype. Other paths, other endings — the beacon is still transmitting.</p></div>";
+    h+="<div class='ending'><h2>"+sc.ending+"</h2>"+"<p>"+esc(S.name)+" the "+S.char.cls+" · Health "+S.health+" · Wounds "+S.wounds+" · Stress "+S.stress+" · "+S.rolls+" dice rolls · "+S.path.length+" scenes</p><p style='color:#9aa7ba'>Thanks for playing the prototype. Other paths, other endings — the beacon is still transmitting.</p></div>";
     h+="<button class='choice' id='again'>↻ Play again</button>";
   }
-  const ch=MODULE.character;
-  h+="<div id='sheet'>"+esc(S.name)+" · "+ch.cls+" · STR "+ch.stats.STR+" SPD "+ch.stats.SPD+" INT "+ch.stats.INT+" COM "+ch.stats.COM+"\nSanity "+ch.saves.Sanity+" · Fear "+ch.saves.Fear+" · Body "+ch.saves.Body+" · Skills: "+ch.skills.join(", ")+"\nGear: "+ch.gear.join(", ")+"</div>";
+  const ch=S.char;
+  h+="<div id='sheet'>"+esc(S.name)+" · "+ch.cls+" · STR "+ch.stats.STR+" SPD "+ch.stats.SPD+" INT "+ch.stats.INT+" COM "+ch.stats.COM+"\nSanity "+ch.saves.Sanity+" · Fear "+ch.saves.Fear+" · Body "+ch.saves.Body+" · Wounds "+S.wounds+"/"+ch.maxWounds+"\nSkills: "+ch.skills.join(", ")+"\nGear: "+ch.gear.join(", ")+"</div>";
   app.innerHTML=h;
   const ab=document.getElementById("audiobtn");
   if(ab){const au=new Audio(AUDIO[sc.audio]);let on=false;
@@ -525,13 +586,11 @@ function render(sc){
       else{au.play();on=true;ab.textContent="■ Stop the beacon";au.onended=()=>{on=false;ab.textContent="▶ Play the beacon";};}};}
   app.querySelectorAll(".choice[data-i]").forEach(b=>b.onclick=()=>{
     const c=choices[+b.dataset.i];
-    const ni=document.getElementById("namein");
-    if(ni&&ni.value.trim())S.name=ni.value.trim();
     if(c.set)Object.assign(S.flags,c.set);
     if(c.check)openCheck(c.check); else go(c.to);
   });
   const ag=document.getElementById("again");
-  if(ag)ag.onclick=()=>{S=fresh(S.name);save();go(MODULE.start);};
+  if(ag)ag.onclick=()=>{const n=S.name;S=fresh(n);save();renderCreate();window.scrollTo(0,0);};
 }
 let pendingCheck=null;
 function openCheck(chk){
@@ -540,9 +599,12 @@ function openCheck(chk){
   document.getElementById("mtitle").textContent=chk.label;
   let target,desc;
   if(chk.panic){target=S.stress;desc="Roll the Panic Die (one d20). Roll <b>over</b> your Stress ("+S.stress+") to hold it together. A 1 always panics.";}
-  else{const base=chk.stat?MODULE.character.stats[chk.stat]:MODULE.character.saves[chk.save];
-    target=base+(chk.bonus||0);
-    desc="Roll two ten-sided dice (d100). Roll <b>under "+target+"</b> to succeed."+(chk.bonus?" (includes +"+chk.bonus+" for your skill)":"")+" Doubles are critical.";}
+  else{const base=chk.stat?S.char.stats[chk.stat]:S.char.saves[chk.save];
+    const bonus=(chk.bonusByClass&&chk.bonusByClass[S.char.cls])||chk.bonus||0;
+    target=base+bonus;
+    const adv=chk.adv&&chk.adv.indexOf(S.char.cls)>=0;
+    chk._adv=adv;
+    desc="Roll two ten-sided dice (d100). Roll <b>under "+target+"</b> to succeed."+(bonus?" (includes +"+bonus+" for your "+S.char.cls+" skills)":"")+(adv?" <b>Advantage</b> ("+S.char.cls+"): roll twice, take the lower.":"")+" Doubles are critical.";}
   chk._target=target;
   document.getElementById("mdesc").innerHTML=desc;
   document.getElementById("rollout").textContent="";
@@ -564,7 +626,8 @@ function resolveRoll(v){
     go(ok?chk.success:chk.fail);},1400);
 }
 document.getElementById("rollapp").onclick=()=>{
-  const v=pendingCheck.panic?1+Math.floor(Math.random()*20):1+Math.floor(Math.random()*100);
+  let v=pendingCheck.panic?1+Math.floor(Math.random()*20):1+Math.floor(Math.random()*100);
+  if(pendingCheck._adv&&!pendingCheck.panic)v=Math.min(v,1+Math.floor(Math.random()*100));
   resolveRoll(v);};
 document.getElementById("rollown").onclick=()=>{
   const v=parseInt(document.getElementById("rollin").value,10);
@@ -572,10 +635,38 @@ document.getElementById("rollown").onclick=()=>{
   if(!v||v<1||v>max){document.getElementById("rollout").textContent="Enter a roll from 1 to "+max+".";return;}
   resolveRoll(v);};
 document.getElementById("restart").onclick=()=>{
-  if(confirm("Restart The Long Haul from the beginning?")){S=fresh(S.name);save();go(MODULE.start);}};
+  if(confirm("Restart The Long Haul from the beginning?")){const n=S.name;S=fresh(n);save();renderCreate();window.scrollTo(0,0);}};
+function renderCreate(){
+  bar();
+  const app=document.getElementById("app");let h="";
+  h+="<h1>"+MODULE.title+"</h1><div class='sub'>"+MODULE.subtitle+"</div>";
+  h+="<h2>Who are you aboard the Mudhen?</h2>";
+  h+="<p>Pick a class. Stats roll the Mothership way — two ten-sided dice plus 25, saves plus 10 — then your class mods apply. Reroll as much as you like. Bob the Teamster is the preset if you want the original run.</p>";
+  for(const cls in CLASSES){const c=CLASSES[cls];
+    h+="<button class='classcard"+(S.char.cls===cls?" sel":"")+"' data-cls='"+cls+"'><b>"+cls+"</b> — "+c.desc+"<span class='mods'>"+c.mods+" · Skills: "+c.skills.join(", ")+"</span></button>";}
+  const ch=S.char;
+  h+="<div class='statgrid'>"+ch.cls+" · STR "+ch.stats.STR+"  SPD "+ch.stats.SPD+"  INT "+ch.stats.INT+"  COM "+ch.stats.COM+"\nSanity "+ch.saves.Sanity+"  Fear "+ch.saves.Fear+"  Body "+ch.saves.Body+"\nHealth "+ch.maxHealth+" · Max Wounds "+ch.maxWounds+" · Stress 2\nGear: "+ch.gear.join(", ")+"</div>";
+  h+="<button class='choice' id='reroll'>🎲 Reroll stats</button>";
+  if(ch.cls==="Teamster")h+="<button class='choice' id='bobpreset'>Use Bob's exact sheet (the original run)</button>";
+  h+="<label>Your name:</label><input class='name' id='namein' value='"+esc(S.name)+"' maxlength='24'>";
+  h+="<button class='choice' id='begin'>Begin — 03:17 ship time</button>";
+  app.innerHTML=h;
+  app.querySelectorAll(".classcard").forEach(b=>b.onclick=()=>{
+    const ni=document.getElementById("namein");if(ni&&ni.value.trim())S.name=ni.value.trim();
+    S.char=(b.dataset.cls==="Teamster")?bobPreset():rollChar(b.dataset.cls);
+    save();renderCreate();});
+  document.getElementById("reroll").onclick=()=>{
+    const ni=document.getElementById("namein");if(ni&&ni.value.trim())S.name=ni.value.trim();
+    S.char=rollChar(S.char.cls);save();renderCreate();};
+  const bp=document.getElementById("bobpreset");
+  if(bp)bp.onclick=()=>{S.char=bobPreset();save();renderCreate();};
+  document.getElementById("begin").onclick=()=>{
+    const ni=document.getElementById("namein");if(ni&&ni.value.trim())S.name=ni.value.trim();
+    beginRun();};
+}
 S=load()||fresh("Bob");
-if(!MODULE.scenes[S.scene])S=fresh(S.name);
-render(MODULE.scenes[S.scene]);
+if(!S.char||!MODULE.scenes[S.scene])S=fresh(S.name||"Bob");
+if(S.creating)renderCreate();else render(MODULE.scenes[S.scene]);
 </script>
 </body>
 </html>
