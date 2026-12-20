@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Deep Vault — Solo Modules</title>
+<title>Dragginmasters Adventure Ledger</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#0b0f14;color:#e8eef4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
@@ -2592,7 +2592,7 @@ function sheetText(c,ship){
   if(c&&c.system==="fantasy"){
     const a=c.abilities||{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10};
     const m=k=>{const v=abilityMod(a[k]);return (v>=0?"+":"")+v;};
-    return c.name+" — "+c.cls+" · Level "+(c.level||1)+(c.dead?" (DECEASED)":"")+"\n"+
+    return "Dragginmasters Adventure Ledger — Emberfall\n"+c.name+" — "+c.cls+" · Level "+(c.level||1)+(c.dead?" (DECEASED)":"")+"\n"+
      (c.dead&&c.death?"Died: "+c.death.module+" — "+c.death.ending+"\n"+
        "At death: "+fmt(c.death.creditsLost)+" gp · gear: "+((c.death.gearLost||[]).join(", ")||"none")+"\n":"")+
      "STR "+a.STR+" ("+m("STR")+")  DEX "+a.DEX+" ("+m("DEX")+")  CON "+a.CON+" ("+m("CON")+")\n"+
@@ -2604,7 +2604,7 @@ function sheetText(c,ship){
      "Upgrades: "+(ship.upgrades.join(", ")||"none")+"\n"+
      "Company gear: "+(shipCaps(ship).filter(k=>CAPABILITIES[k]&&CAPABILITIES[k].system==="fantasy").map(capLabel).join(", ")||"none");
   }
-  return c.name+" — "+c.cls+(c.dead?" (DECEASED)":"")+"\n"+
+  return "Dragginmasters Adventure Ledger — Deep Vault\n"+c.name+" — "+c.cls+(c.dead?" (DECEASED)":"")+"\n"+
    (c.dead&&c.death?"Died: "+c.death.module+" — "+c.death.ending+"\n"+
      "At death: "+fmt(c.death.creditsLost)+" cr · gear: "+((c.death.gearLost||[]).join(", ")||"none")+"\n":"")+
    "STR "+c.stats.STR+"  SPD "+c.stats.SPD+"  INT "+c.stats.INT+"  COM "+c.stats.COM+"\n"+
@@ -2622,8 +2622,9 @@ function sheetText(c,ship){
 function renderLibrary(){
   screen="library"; bar();
   const app=document.getElementById("app"); let h="";
-  h+="<h1>"+esc(curSys().libraryTitle)+"</h1><div class='sub'>"+esc(curSys().sub)+"</div>";
+  h+="<h1>Dragginmasters Adventure Ledger</h1><div class='sub'>Solo modules where death counts.<br><span class='small'>Every adventure entered. Every fallen remembered.</span></div>";
   h+=systemTabs();
+  h+="<h2>"+esc(curSys().libraryTitle)+"</h2><div class='sub'>"+esc(curSys().sub)+"</div>";
   if(run){
     const m=MODULES.find(x=>x.id===run.moduleId);
     h+="<button class='card sel' id='resume'><b>▶ Resume: "+esc(m?m.title:run.moduleId)+"</b><span class='meta'>"+esc(run.char.name)+" · "+(run.mode==="campaign"?"Campaign — counts for real":"Practice — vault untouched")+" · "+run.path.length+" scenes in</span></button>";
