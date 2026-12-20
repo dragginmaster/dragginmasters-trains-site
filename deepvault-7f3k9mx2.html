@@ -1024,7 +1024,12 @@ let screen="library", pendingModule=null, pendingMode="campaign", pendingCapChoi
 let vaultTab="living", fallenId=null;
 function loadJSON(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function saveVault(){localStorage.setItem(VKEY,JSON.stringify(vault));}
-function saveRun(){if(run)localStorage.setItem(RKEY,JSON.stringify(run));else localStorage.removeItem(RKEY);}
+function saveRun(){
+  /* Campaign death is final (Don's ruling): the save is a resume bookmark,
+     not a checkpoint. A final run is cleared, never written back. */
+  if(run&&!run.final)localStorage.setItem(RKEY,JSON.stringify(run));
+  else localStorage.removeItem(RKEY);
+}
 function activeChar(){return vault.chars.find(c=>c.id===vault.activeId)||vault.chars[0];}
 function livingChars(){return vault.chars.filter(c=>!c.dead);}
 function fallenChars(){return vault.chars.filter(c=>c.dead);}
@@ -1111,8 +1116,8 @@ function renderStart(){
     h+="<div class='sys'>Ship gear: none needed for this contract — a crew and a ship that flies.</div>";
   }
   h+="<h2>Mode</h2>";
-  h+="<button class='card"+(pendingMode==="campaign"?" sel":"")+"' id='modecamp'><b>Campaign — counts for real</b><span class='meta'>Credits, gear, wounds, Stress — and death — apply to the vault.</span></button>";
-  h+="<button class='card"+(pendingMode==="practice"?" sel":"")+"' id='modeprac'><b>Practice</b><span class='meta'>Try the module. The vault is untouched, whatever happens.</span></button>";
+  h+="<button class='card"+(pendingMode==="campaign"?" sel":"")+"' id='modecamp'><b>Campaign — counts for real</b><span class='meta'>Credits, gear, wounds, Stress — and death — apply to the vault. <b>Death is final:</b> the save is a resume bookmark, not a checkpoint, and on death it is cleared. No reload.</span></button>";
+  h+="<button class='card"+(pendingMode==="practice"?" sel":"")+"' id='modeprac'><b>Practice</b><span class='meta'>Try the module. The vault is untouched, whatever happens. <b>Reload freely</b> — after death, reload your last save or restart the module.</span></button>";
   if(run)h+="<p class='warn'>Starting a new run abandons the run in progress. In campaign mode, what already happened to that character stays happened.</p>";
   h+="<button class='choice' id='begin'>Begin — "+esc(m.title)+"</button>";
   h+="<button class='choice' id='back'>← Library</button>";
@@ -1156,6 +1161,11 @@ function applyEffects(e){
 function go(id){
   const m=curModule(), sc=m.scenes[id];
   if(!sc){alert("Missing scene "+id);return;}
+  /* Practice only: keep a reloadable checkpoint of the last living state.
+     Campaign gets no checkpoint — death there is final. */
+  if(run.mode==="practice"&&run.char.health>0&&run.scene!==m.deathScene&&id!==run.scene){
+    run.checkpoint=JSON.parse(JSON.stringify(Object.assign({},run,{checkpoint:null})));
+  }
   run.scene=id; run.path.push(id);
   if(sc.set)Object.assign(run.flags,sc.set);
   if(sc.effects&&!run.applied[id]){run.applied[id]=1;applyEffects(sc.effects);}
@@ -1194,7 +1204,7 @@ function commitEnding(sc){
     const c=run.char; c.dead=true; c.health=0; c.wounds=c.maxWounds;
     c.death={module:curModule().title,ending:sc.ending||sc.title,
              creditsLost:c.credits,gearLost:c.gear.slice()};
-    if(run.mode==="campaign"){c.credits=0;c.gear=[];}
+    if(run.mode==="campaign"){c.credits=0;c.gear=[];run.final=true;}
   }
   if(run.mode==="campaign"){
     const i=vault.chars.findIndex(c=>c.id===run.charId);
@@ -1202,6 +1212,7 @@ function commitEnding(sc){
     vault.ship=JSON.parse(JSON.stringify(run.ship));
     fixActive(); /* the fallen move to the Fallen tab; a living hire takes the active slot */
     saveVault();
+    if(run.final)saveRun(); /* clears the run save — no reload after campaign death */
   }
 }
 function fill(s){return String(s).replace(/\{name\}/g,esc(run.char.name));}
@@ -1241,8 +1252,10 @@ function renderScene(){
       h+="</table>";
       if(p.note)h+="<p class='small'>"+esc(p.note)+"</p>";
       if(run.mode==="campaign"){
+        h+="<p class='small'><b>Death is final in campaign mode.</b> The run save has been cleared — it was a resume bookmark, not a checkpoint, and there is no reload.</p>";
         h+="<p class='small'>Campaign: "+esc(run.char.name)+" is marked DECEASED in the vault — kept as a memorial record, the export shows the death, and they cannot run modules or use the port. The ship, its capabilities and tenders, and its debt pass to whoever hires on next; a new hire starts with their own credits and gear.</p>";
       }else{
+        h+="<p class='small'><b>Practice reloads freely.</b> Reload your last save to step back before the fatal moment, or restart the module.</p>";
         h+="<p class='small'>Practice: the vault is untouched — "+esc(run.char.name)+" is alive in the vault with credits and gear intact. The losses above are what campaign mode would have taken.</p>";
       }
       h+="<p class='small'>"+esc(run.char.name)+" the "+esc(run.char.cls)+" · "+run.rolls+" dice rolls · "+run.path.length+" scenes · "+(run.mode==="campaign"?"Campaign — death applied to your vault.":"Practice — vault untouched.")+"</p></div>";
@@ -1251,7 +1264,8 @@ function renderScene(){
         h+="<button class='choice' id='importhire'>⇩ Import a character — a new hire joins "+esc(run.ship.name)+"</button>";
         h+="<button class='choice' id='tovault'>View vault — memorial record &amp; export</button>";
       }else{
-        h+="<button class='choice' id='retry'>↻ Retry "+esc(m.title)+" (practice)</button>";
+        if(run.checkpoint)h+="<button class='choice' id='reloadsave'>⟲ Reload last save — back before the fatal moment (practice)</button>";
+        h+="<button class='choice' id='retry'>↻ Restart "+esc(m.title)+" (practice)</button>";
         h+="<button class='choice' id='toport'>⚓ Practice port rehearsal — spending is pretend</button>";
       }
       h+="<button class='choice' id='tolib'>← Module library</button>";
@@ -1293,6 +1307,10 @@ function renderScene(){
   const nh=document.getElementById("newhire"); if(nh)nh.onclick=()=>{run=null;saveRun();renderCreate();};
   const ih=document.getElementById("importhire"); if(ih)ih.onclick=()=>{run=null;saveRun();renderImport();};
   const tv=document.getElementById("tovault"); if(tv)tv.onclick=()=>{run=null;saveRun();vaultTab="fallen";renderVault();};
+  const rl=document.getElementById("reloadsave"); if(rl)rl.onclick=()=>{
+    if(!run.checkpoint)return;
+    run=JSON.parse(JSON.stringify(run.checkpoint)); run.checkpoint=null; run.committed=false;
+    saveRun(); renderScene(); window.scrollTo(0,0);};
   const rt=document.getElementById("retry"); if(rt)rt.onclick=()=>{
     const vc=vault.chars.find(c=>c.id===run.charId);
     if(!vc||vc.dead){run=null;saveRun();renderLibrary();return;}
