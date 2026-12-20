@@ -73,6 +73,9 @@ const ORIGINAL_MODULE = {
   crew:"1 character, any role — rookies fine, divers shine",
   payoutRange:"0–18,000 cr",
   endings:7,
+  requires:{anyOf:["submersible","deep_hull"],label:"submersible tender or deep-rated hull",
+    rentPct:25,rentLabel:"Rent a submersible from the Combine",
+    loanerLabel:"Take the Combine loaner submersible"},
   start:"start",
   deathScene:"ending_death",
   scenes:{
@@ -486,7 +489,7 @@ const LONGHAUL_MODULE = {
   id:"the-long-haul", title:"The Long Haul",
   hook:"One hauler, one distress beacon, eleven years of silence. Somebody aboard is still keeping count.",
   length:"20–40 min", crew:"1 character, any role",
-  payoutRange:"0–10,000 cr", endings:7, start:"start", deathScene:"ending_death",
+  payoutRange:"0–10,000 cr", endings:7, requires:null, start:"start", deathScene:"ending_death",
   scenes: {
 start:{title:"The Long Haul",text:[
  "You are crew aboard the <i>Mudhen</i>, a beat-up ore hauler three weeks out from anywhere, running a skeleton crew of four.",
@@ -932,8 +935,8 @@ const LONGHAUL_PAYOUTS = {
 for(const k in LONGHAUL_PAYOUTS){ if(LONGHAUL_MODULE.scenes[k]) LONGHAUL_MODULE.scenes[k].payout = LONGHAUL_PAYOUTS[k]; }
 
 const MODULES = [ORIGINAL_MODULE, LONGHAUL_MODULE,
-  {id:"locked-1",locked:true,title:"The Ninth Bell",hook:"A bell that rings under a frozen sea, and a crew paid not to answer it.",length:"30–45 min",crew:"1 character, any role",payoutRange:"2,000–15,000 cr",endings:6},
-  {id:"locked-2",locked:true,title:"Cargo of Teeth",hook:"Haul a sealed container across three systems. Do not feed the cargo. Do not listen to it.",length:"40–60 min",crew:"1 character, veteran recommended",payoutRange:"5,000–25,000 cr",endings:8}
+  {id:"locked-1",locked:true,title:"The Ninth Bell",hook:"A bell that rings under a frozen sea, and a crew paid not to answer it.",length:"30–45 min",crew:"1 character, any role",payoutRange:"2,000–15,000 cr",endings:6,requires:{anyOf:["dropship"],label:"dropship tender"}},
+  {id:"locked-2",locked:true,title:"Cargo of Teeth",hook:"Haul a sealed container across three systems. Do not feed the cargo. Do not listen to it.",length:"40–60 min",crew:"1 character, veteran recommended",payoutRange:"5,000–25,000 cr",endings:8,requires:{anyOf:["cargo_hold"],label:"cargo hold"}}
 ];
 const AUDIO = {beacon:"/sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3"};
 
@@ -970,14 +973,54 @@ function rollChar(role){
     skills:r.skills.slice(),gear:r.gear.slice(),maxWounds:r.maxWounds,wounds:0,stress:2,credits:1000,rep:0};
   r.apply(c); c.maxHealth=10+d10(); c.health=c.maxHealth; return c;
 }
-function defaultShip(){return{name:"MV Lanternfish",type:"Salvage boat",upgrades:["sonar array","dive tether winch"],damage:0,debt:45000};}
+/* Ship capabilities & tenders (Don's ship-capability system, Dec 19 2026).
+   Modules may require at most ONE capability; ~half require none.
+   Missing capability = soft gate: rent for a payout cut, loaner with
+   strings, or buy the gear at port. Never a hard lock. */
+const CAPABILITIES={
+  submersible:{label:"Submersible tender",tender:true,price:24000,desc:"A small deep-diving craft that separates from the main ship. Opens sunken and deep-water contracts at full payout."},
+  dropship:{label:"Dropship tender",tender:true,price:35000,desc:"Armored lander for surface work where there's no dock and no welcome. Opens planetfall contracts."},
+  shuttle:{label:"Shuttle tender",tender:true,price:20000,desc:"General-purpose runabout for station-to-ship work. Opens contracts that split the crew from the main ship."},
+  deep_hull:{label:"Deep-rated hull",price:18000,desc:"Pressure refit: the main ship itself can work deep water and crush depth. Counts wherever a submersible would."},
+  cargo_hold:{label:"Cargo hold",price:12000,desc:"Sealed, shielded freight space. Opens hauling contracts — including cargo you shouldn't listen to."},
+  long_range_sensors:{label:"Long-range sensors",price:9000,desc:"See it coming from further out. Opens survey and search contracts."},
+  stealth_coating:{label:"Stealth coating",price:14000,desc:"Low-observable hull treatment. Opens quiet contracts."},
+  med_bay:{label:"Medical bay",price:8000,desc:"Real surgical space aboard. Opens contracts where somebody has to survive the trip."}
+};
+function capLabel(k){return CAPABILITIES[k]?CAPABILITIES[k].label:k;}
+function shipCaps(ship){return (ship&&ship.capabilities)||[];}
+function shipTenders(ship){return shipCaps(ship).filter(k=>CAPABILITIES[k]&&CAPABILITIES[k].tender);}
+function normalizeShip(ship){
+  if(!ship)ship={};
+  ship.name=ship.name||"Unnamed Ship"; ship.type=ship.type||"Ship";
+  ship.upgrades=ship.upgrades||[]; ship.damage=ship.damage||0; ship.debt=ship.debt||0;
+  ship.capabilities=(ship.capabilities||[]).filter(k=>CAPABILITIES[k]);
+  /* Infer capabilities from legacy upgrade text on import */
+  const infer={"medical bay":"med_bay","submersible":"submersible","dropship":"dropship",
+    "shuttle":"shuttle","deep-rated":"deep_hull","cargo hold":"cargo_hold",
+    "long-range sensor":"long_range_sensors","stealth":"stealth_coating"};
+  ship.upgrades.forEach(u=>{const t=String(u).toLowerCase();
+    for(const k in infer)if(t.includes(k)&&!ship.capabilities.includes(infer[k]))ship.capabilities.push(infer[k]);});
+  return ship;
+}
+function meetsRequirement(ship,mod){
+  if(!mod.requires)return true;
+  return mod.requires.anyOf.some(k=>shipCaps(ship).includes(k));
+}
+function requirementLine(mod,ship){
+  if(!mod.requires)return "Ship gear: none needed — a crew and a ship that flies.";
+  const met=meetsRequirement(ship,mod);
+  return "Needs: "+mod.requires.label+(met?" — your ship has it ✓ full payout."
+    :" — your ship lacks it: rent, take a loaner, or buy at port.");
+}
+function defaultShip(){return{name:"MV Lanternfish",type:"Salvage boat",upgrades:["sonar array","dive tether winch"],capabilities:[],damage:0,debt:45000};}
 function defaultVault(){const c=rollChar("Salvage Tech");c.name="Bob";return{chars:[c],activeId:c.id,ship:defaultShip()};}
 
 /* ================= STATE ================= */
 const VKEY="deepvault-vault-v1", RKEY="deepvault-run-v1";
-let vault=loadJSON(VKEY)||defaultVault();
+let vault=loadJSON(VKEY)||defaultVault(); vault.ship=normalizeShip(vault.ship);
 let run=loadJSON(RKEY);
-let screen="library", pendingModule=null, pendingMode="campaign", createRole="Diver", createChar=rollChar("Diver");
+let screen="library", pendingModule=null, pendingMode="campaign", pendingCapChoice=null, createRole="Diver", createChar=rollChar("Diver");
 function loadJSON(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function saveVault(){localStorage.setItem(VKEY,JSON.stringify(vault));}
 function saveRun(){if(run)localStorage.setItem(RKEY,JSON.stringify(run));else localStorage.removeItem(RKEY);}
@@ -999,7 +1042,9 @@ function sheetText(c,ship){
    "Credits "+fmt(c.credits)+" cr  Reputation "+(c.rep>0?"+":"")+c.rep+"\n"+
    "Skills: "+c.skills.join(", ")+"\nGear: "+c.gear.join(", ")+"\n"+
    "Ship: "+ship.name+" ("+ship.type+")  Damage "+ship.damage+"  Debt "+fmt(ship.debt)+" cr\n"+
-   "Upgrades: "+(ship.upgrades.join(", ")||"none");
+   "Upgrades: "+(ship.upgrades.join(", ")||"none")+"\n"+
+   "Capabilities: "+(shipCaps(ship).map(capLabel).join(", ")||"none")+"\n"+
+   "Tenders: "+(shipTenders(ship).map(capLabel).join(", ")||"none");
 }
 
 /* ================= LIBRARY / MODULE SELECT ================= */
@@ -1014,9 +1059,9 @@ function renderLibrary(){
   h+="<h2>Module Library</h2>";
   MODULES.forEach(m=>{
     if(m.locked){
-      h+="<button class='card locked' disabled><b>🔒 "+esc(m.title)+"</b><span class='meta'>"+esc(m.hook)+"<br>"+m.length+" · "+esc(m.crew)+"<br>Payout <span class='pay'>"+m.payoutRange+"</span> · "+m.endings+" endings<br>Coming soon</span></button>";
+      h+="<button class='card locked' disabled><b>🔒 "+esc(m.title)+"</b><span class='meta'>"+esc(m.hook)+"<br>"+m.length+" · "+esc(m.crew)+"<br>Payout <span class='pay'>"+m.payoutRange+"</span> · "+m.endings+" endings<br>"+esc(requirementLine(m,vault.ship))+"<br>Coming soon</span></button>";
     }else{
-      h+="<button class='card' data-mod='"+m.id+"'><b>"+esc(m.title)+"</b><span class='meta'>"+esc(m.hook)+"<br>"+m.length+" · "+esc(m.crew)+"<br>Payout <span class='pay'>"+m.payoutRange+"</span> · "+m.endings+" endings<br>Owned — tap to run</span></button>";
+      h+="<button class='card' data-mod='"+m.id+"'><b>"+esc(m.title)+"</b><span class='meta'>"+esc(m.hook)+"<br>"+m.length+" · "+esc(m.crew)+"<br>Payout <span class='pay'>"+m.payoutRange+"</span> · "+m.endings+" endings<br>"+esc(requirementLine(m,vault.ship))+"<br>Owned — tap to run</span></button>";
     }
   });
   const c=activeChar();
@@ -1026,7 +1071,7 @@ function renderLibrary(){
   h+="<button class='choice' id='goport'>Port downtime — shore leave, gear, shipyard, debt</button>";
   app.innerHTML=h;
   const rs=document.getElementById("resume"); if(rs)rs.onclick=()=>{renderScene();};
-  app.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{pendingModule=MODULES.find(m=>m.id===b.dataset.mod);renderStart();});
+  app.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{pendingModule=MODULES.find(m=>m.id===b.dataset.mod);pendingCapChoice=null;renderStart();});
   document.getElementById("govault").onclick=renderVault;
   document.getElementById("goport").onclick=()=>renderPort(false);
   window.scrollTo(0,0);
@@ -1039,6 +1084,20 @@ function renderStart(){
   vault.chars.forEach(c=>{
     h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'"+(c.dead?" disabled style='opacity:.5'":"")+"><b>"+esc(c.name)+"</b> — "+esc(c.cls)+(c.dead?" (DEAD)":"")+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)</span></button>";
   });
+  if(m.requires){
+    h+="<h2>Ship Gear</h2>";
+    if(meetsRequirement(vault.ship,m)){
+      const have=m.requires.anyOf.filter(k=>shipCaps(vault.ship).includes(k)).map(capLabel).join(", ");
+      h+="<div class='sys'>This contract needs a "+esc(m.requires.label)+". "+esc(vault.ship.name)+" has it ("+esc(have)+") — full payout, no strings.</div>";
+    }else{
+      h+="<p class='warn'>This contract needs a "+esc(m.requires.label)+". "+esc(vault.ship.name)+" doesn't have one. The contract still runs — pick how:</p>";
+      h+="<button class='card"+(pendingCapChoice==="rent"?" sel":"")+"' id='caprent'><b>"+esc(m.requires.rentLabel||"Rent the gear")+"</b><span class='meta'>The Combine takes "+m.requires.rentPct+"% of the ending payout. On an 18,000 cr ending that's 4,500 cr; you keep 13,500 cr. No other strings.</span></button>";
+      h+="<button class='card"+(pendingCapChoice==="loaner"?" sel":"")+"' id='caploaner'><b>"+esc(m.requires.loanerLabel||"Take the loaner")+"</b><span class='meta'>No rental cut — but it carries a Combine tracker and a salvage claim. They log the whole dive, and the claim costs you Reputation −1 when the job closes.</span></button>";
+      h+="<button class='card' id='capport'><b>Back out — buy the gear at port</b><span class='meta'>Own it outright and run this at full payout forever. Submersible tender 24,000 cr · Deep-rated hull 18,000 cr.</span></button>";
+    }
+  }else{
+    h+="<div class='sys'>Ship gear: none needed for this contract — a crew and a ship that flies.</div>";
+  }
   h+="<h2>Mode</h2>";
   h+="<button class='card"+(pendingMode==="campaign"?" sel":"")+"' id='modecamp'><b>Campaign — counts for real</b><span class='meta'>Credits, gear, wounds, Stress — and death — apply to the vault.</span></button>";
   h+="<button class='card"+(pendingMode==="practice"?" sel":"")+"' id='modeprac'><b>Practice</b><span class='meta'>Try the module. The vault is untouched, whatever happens.</span></button>";
@@ -1050,10 +1109,18 @@ function renderStart(){
   document.getElementById("modecamp").onclick=()=>{pendingMode="campaign";renderStart();};
   document.getElementById("modeprac").onclick=()=>{pendingMode="practice";renderStart();};
   document.getElementById("back").onclick=renderLibrary;
+  const cr=document.getElementById("caprent"); if(cr)cr.onclick=()=>{pendingCapChoice="rent";renderStart();};
+  const cl=document.getElementById("caploaner"); if(cl)cl.onclick=()=>{pendingCapChoice="loaner";renderStart();};
+  const cp=document.getElementById("capport"); if(cp)cp.onclick=()=>renderPort(false);
   document.getElementById("begin").onclick=()=>{
     const c=activeChar(); if(!c||c.dead){alert("Pick a living character first.");return;}
+    const capChoice=!m.requires?"none":(meetsRequirement(vault.ship,m)?"own":pendingCapChoice);
+    if(m.requires&&!capChoice){alert("Pick how you're getting down there: rent, loaner, or back out to port and buy.");return;}
     run={moduleId:m.id,charId:c.id,mode:pendingMode,scene:m.start,flags:{},path:[],applied:{},rolls:0,
+         capChoice:capChoice,rentPct:(capChoice==="rent"?m.requires.rentPct:0),
          char:JSON.parse(JSON.stringify(c)),ship:JSON.parse(JSON.stringify(vault.ship)),committed:false};
+    if(capChoice==="loaner")run.flags.loaner_tracker=true;
+    if(capChoice==="rent")run.flags.rented_gear=true;
     saveRun(); go(m.start);
   };
   window.scrollTo(0,0);
@@ -1087,15 +1154,18 @@ function go(id){
   if(sc.ending&&!run.committed)commitEnding(sc);
   saveRun(); renderScene(); window.scrollTo(0,0);
 }
-function payoutCredits(p){
-  let cr=p.credits||0;
-  if(run.flags.paid_upfront&&cr>=18000)cr-=5000; /* Long Haul/Tide upfront already banked */
-  return cr;
+function payoutBreakdown(p){
+  const gross=p.credits||0;
+  const upfront=(run.flags.paid_upfront&&gross>=18000)?5000:0; /* already banked mid-module */
+  const rental=(run.capChoice==="rent")?Math.floor(gross*(run.rentPct||0)/100):0;
+  return {gross:gross,upfront:upfront,rental:rental,net:gross-upfront-rental};
 }
+function payoutCredits(p){return payoutBreakdown(p).net;}
 function commitEnding(sc){
   run.committed=true;
   const p=sc.payout||{credits:0,note:""};
   const eff=Object.assign({},p,{credits:payoutCredits(p)});
+  if(run.flags.loaner_tracker)eff.rep=(eff.rep||0)-1; /* Combine salvage claim */
   applyEffects(eff);
   if(run.char.health<=0)run.char.dead=true;
   if(run.mode==="campaign"){
@@ -1110,6 +1180,8 @@ function renderScene(){
   bar(); const m=curModule(), sc=m.scenes[run.scene];
   const app=document.getElementById("app"); let h="";
   if(run.scene===m.start)h+="<h1>"+esc(m.title)+"</h1><div class='sub'>"+esc(m.hook)+"</div>";
+  if(run.scene===m.start&&run.flags.loaner_tracker)h+="<div class='sys'>The loaner submersible rides in the cradle with its Combine tracker blinking amber. Everything it sees, they see. The salvage claim is already filed — Reputation −1 when this job closes.</div>";
+  if(run.scene===m.start&&run.flags.rented_gear)h+="<div class='sys'>The rented submersible is yours for the job, no strings — except the Combine's "+run.rentPct+"% cut of whatever the ending pays.</div>";
   h+="<h2>"+esc(sc.title)+"</h2>";
   (sc.text||[]).forEach(p=>{
     if(typeof p==="string")h+="<p>"+fill(p)+"</p>";
@@ -1126,10 +1198,16 @@ function renderScene(){
     const p=sc.payout||{credits:0,note:""};
     h+="<div class='ending'><h2>"+esc(sc.ending)+"</h2>";
     h+="<table class='pay'>";
-    h+="<tr><td>Credits paid</td><td>"+fmt(payoutCredits(p))+" cr</td></tr>";
+    const bd=payoutBreakdown(p);
+    h+="<tr><td>Gross payout</td><td>"+fmt(bd.gross)+" cr</td></tr>";
+    if(bd.upfront)h+="<tr><td>Upfront already banked</td><td>−"+fmt(bd.upfront)+" cr</td></tr>";
+    if(bd.rental)h+="<tr><td>Submersible rental ("+run.rentPct+"%)</td><td>−"+fmt(bd.rental)+" cr</td></tr>";
+    h+="<tr><td><b>Net credits paid</b></td><td><b>"+fmt(bd.net)+" cr</b></td></tr>";
+    if(run.flags.loaner_tracker)h+="<tr><td>Loaner strings</td><td>Tracker logged the dive; salvage claim: Reputation −1</td></tr>";
     if(p.gearAdd&&p.gearAdd.length)h+="<tr><td>Gear gained</td><td>"+esc(p.gearAdd.join(", "))+"</td></tr>";
     if(p.gearRemove&&p.gearRemove.length)h+="<tr><td>Gear lost</td><td>"+esc(p.gearRemove.join(", "))+"</td></tr>";
-    if(p.rep)h+="<tr><td>Reputation</td><td>"+(p.rep>0?"+":"")+p.rep+"</td></tr>";
+    const repTotal=(p.rep||0)+(run.flags.loaner_tracker?-1:0);
+    if(repTotal)h+="<tr><td>Reputation</td><td>"+(repTotal>0?"+":"")+repTotal+"</td></tr>";
     if(p.debt)h+="<tr><td>Debt change</td><td>+"+fmt(p.debt)+" cr</td></tr>";
     if(p.shipDamage)h+="<tr><td>Ship damage</td><td>+"+p.shipDamage+"</td></tr>";
     h+="<tr><td>Health / Wounds / Stress</td><td>"+run.char.health+" / "+run.char.wounds+" / "+run.char.stress+"</td></tr>";
@@ -1248,6 +1326,10 @@ function renderPort(fromRun){
   h+="<h2>Shipyard — "+esc(ship.name)+"</h2>";
   h+="<button class='choice' data-act='repair'>Repair 1 hull damage — 800 cr<span class='tag'>Current damage: "+ship.damage+"</span></button>";
   UPGRADES.forEach((it,i)=>{h+="<button class='choice' data-up='"+i+"'>"+esc(it[0])+" — "+fmt(it[1])+" cr"+(ship.upgrades.includes(it[0])?"<span class='tag'>installed</span>":"")+"</button>";});
+  h+="<h2>Tenders &amp; Ship Capabilities</h2>";
+  h+="<p class='small'>Tenders separate from the main ship — submersible, dropship, shuttle. Capabilities open contract types at full payout; without them you rent or take a loaner with strings.</p>";
+  for(const k in CAPABILITIES){const cap=CAPABILITIES[k];const owned=shipCaps(ship).includes(k);
+    h+="<button class='choice' data-cap='"+k+"'>"+esc(cap.label)+(cap.tender?" (tender)":"")+" — "+fmt(cap.price)+" cr"+(owned?"<span class='tag'>owned</span>":"<span class='tag'>"+esc(cap.desc)+"</span>")+"</button>";}
   h+="<h2>Debt — "+fmt(ship.debt)+" cr owed</h2>";
   h+="<button class='choice' data-debt='1000'>Pay 1,000 cr</button>";
   h+="<button class='choice' data-debt='5000'>Pay 5,000 cr</button>";
@@ -1267,7 +1349,14 @@ function renderPort(fromRun){
   app.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{const it=SHOP[+b.dataset.shop];
     if(c.gear.includes(it[0])){alert("Already carried.");return;}if(!spend(it[1]))return;c.gear.push(it[0]);done();});
   app.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const it=UPGRADES[+b.dataset.up];
-    if(ship.upgrades.includes(it[0])){alert("Already installed.");return;}if(!spend(it[1]))return;ship.upgrades.push(it[0]);done();});
+    if(ship.upgrades.includes(it[0])){alert("Already installed.");return;}if(!spend(it[1]))return;ship.upgrades.push(it[0]);
+    if(it[0]==="Medical bay"){ship.capabilities=shipCaps(ship);if(!ship.capabilities.includes("med_bay"))ship.capabilities.push("med_bay");}
+    done();});
+  app.querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{const k=b.dataset.cap,cap=CAPABILITIES[k];
+    ship.capabilities=shipCaps(ship);
+    if(ship.capabilities.includes(k)){alert("Already owned.");return;}
+    if(!spend(cap.price))return;ship.capabilities.push(k);
+    alert(cap.label+" installed aboard "+ship.name+". Contracts needing it now pay in full.");done();});
   app.querySelectorAll("[data-debt]").forEach(b=>b.onclick=()=>{
     let n=b.dataset.debt==="all"?ship.debt:Math.min(+b.dataset.debt,ship.debt);
     if(n<=0){alert("No debt owed. Enjoy it.");return;}if(!spend(n))return;ship.debt-=n;done();});
@@ -1286,8 +1375,8 @@ function renderVault(){
   h+="<button class='choice' id='newchar'>＋ Roll a new character</button>";
   h+="<button class='choice' id='importchar'>⇩ Import an existing character (by hand)</button>";
   h+="<button class='choice' id='delchar'>Delete selected character</button>";
-  h+="<h2>Ship</h2><div class='sheet'>"+esc(sheetText(activeChar(),vault.ship).split("\n").slice(-2).join("\n"))+"</div>";
-  h+="<button class='choice' id='editship'>Edit ship (name, type, upgrades, damage, debt)</button>";
+  h+="<h2>Ship</h2><div class='sheet'>"+esc(sheetText(activeChar(),vault.ship).split("\n").slice(-4).join("\n"))+"</div>";
+  h+="<button class='choice' id='editship'>Edit ship (name, type, upgrades, capabilities, tenders, damage, debt)</button>";
   h+="<h2>Export</h2>";
   h+="<label>Copyable character + ship sheet (paste anywhere, take it back to the table):</label>";
   h+="<textarea id='exporttext' readonly>"+esc(sheetText(activeChar(),vault.ship))+"</textarea>";
@@ -1312,7 +1401,7 @@ function renderVault(){
     try{const v=decodeVault(document.getElementById("importcode").value.trim());
       if(!v.chars||!v.chars.length||!v.ship)throw new Error("bad");
       if(!confirm("Replace the current vault with the imported one?"))return;
-      vault=v;saveVault();alert("Vault imported.");renderVault();
+      vault=v;vault.ship=normalizeShip(vault.ship);saveVault();alert("Vault imported.");renderVault();
     }catch(e){alert("That code didn't read. Check the whole block was pasted.");}};
   window.scrollTo(0,0);
 }
@@ -1373,15 +1462,18 @@ function renderShip(){
   "<label>Ship name</label><input id='s_name' value='"+esc(s.name)+"'>"+
   "<label>Type</label><input id='s_type' value='"+esc(s.type)+"'>"+
   "<label>Upgrades (comma separated)</label><input id='s_up' value='"+esc(s.upgrades.join(", "))+"'>"+
+  "<label>Capabilities &amp; tenders owned</label>"+
+  Object.keys(CAPABILITIES).map(k=>"<label style='display:block;font-weight:normal'><input type='checkbox' data-capchk='"+k+"' style='width:auto'"+(shipCaps(s).includes(k)?" checked":"")+"> "+esc(CAPABILITIES[k].label)+(CAPABILITIES[k].tender?" (tender)":"")+"</label>").join("")+
   "<div class='row'><div><label>Hull damage</label><input id='s_damage' type='number' value='"+s.damage+"'></div>"+
   "<div><label>Debt (credits)</label><input id='s_debt' type='number' value='"+s.debt+"'></div></div>"+
   "<div style='height:12px'></div><button class='choice' id='saveship'>Save ship</button>"+
   "<button class='choice' id='back'>← Vault</button>";
   document.getElementById("saveship").onclick=()=>{
-    vault.ship={name:document.getElementById("s_name").value.trim()||"Unnamed Ship",
+    vault.ship=normalizeShip({name:document.getElementById("s_name").value.trim()||"Unnamed Ship",
       type:document.getElementById("s_type").value.trim()||"Ship",
       upgrades:document.getElementById("s_up").value.split(",").map(x=>x.trim()).filter(Boolean),
-      damage:num("s_damage",0),debt:num("s_debt",0)};
+      capabilities:Array.from(document.querySelectorAll("[data-capchk]:checked")).map(x=>x.dataset.capchk),
+      damage:num("s_damage",0),debt:num("s_debt",0)});
     saveVault();renderVault();};
   document.getElementById("back").onclick=renderVault;
   window.scrollTo(0,0);
