@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Deep Vault — Solo Modules</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0f14;color:#e8eef4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+  #bar{position:sticky;top:0;z-index:5;background:#101722;border-bottom:2px solid #1e3a4c;padding:8px 14px;display:flex;gap:14px;flex-wrap:wrap;font-size:15px}
+  #bar b{color:#7fd4c1}
+  #bar .lab{color:#8fa3b8;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  main{max-width:680px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:30px;margin:10px 0 2px;color:#f2e8c9;letter-spacing:.02em}
+  h2{font-size:22px;margin:18px 0 8px;color:#7fd4c1}
+  .sub{color:#9aa7ba;margin-bottom:14px}
+  p{margin:0 0 14px;font-size:17px}
+  .sys{background:#13202b;border:1px solid #1e3a4c;border-radius:10px;padding:12px 14px;color:#b9d6e2;font-size:15px;margin-bottom:14px}
+  button.choice{display:block;width:100%;text-align:left;background:#16222e;color:#e8eef4;border:2px solid #2a4a5e;border-radius:12px;padding:16px;font-size:17px;margin:0 0 12px;cursor:pointer;min-height:56px}
+  button.choice:active{background:#1e3242}
+  button.choice .tag{display:block;font-size:13px;color:#7fd4c1;margin-top:4px}
+  button.card{display:block;width:100%;text-align:left;background:#121c26;color:#e8eef4;border:2px solid #2a4a5e;border-radius:14px;padding:16px;margin:0 0 14px;cursor:pointer}
+  button.card.sel{border-color:#7fd4c1;background:#16282e}
+  button.card.locked{opacity:.55;border-style:dashed;cursor:default}
+  button.card b{font-size:19px;color:#f2e8c9}
+  .meta{display:block;color:#9aa7ba;font-size:14px;margin-top:6px;line-height:1.5}
+  .meta .pay{color:#7fd4c1}
+  .sheet{background:#0f1720;border:1px solid #24384a;border-radius:12px;padding:14px;white-space:pre-wrap;font-size:15px;margin-bottom:14px}
+  label{display:block;color:#9aa7ba;font-size:14px;margin:12px 0 4px}
+  input,textarea,select{width:100%;background:#0f1720;color:#e8eef4;border:2px solid #2a4a5e;border-radius:10px;padding:12px;font-size:16px}
+  textarea{min-height:90px}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .ending{border:2px solid #b08d3e;border-radius:14px;padding:18px;background:#171408;margin:16px 0}
+  .ending h2{color:#f2e8c9;margin-top:0}
+  table.pay{width:100%;border-collapse:collapse;margin:10px 0}
+  table.pay td{padding:8px 6px;border-bottom:1px solid #3a2f14;font-size:16px}
+  table.pay td:last-child{text-align:right;color:#7fd4c1;font-weight:600}
+  .audiobtn{display:block;width:100%;background:#13202b;color:#7fd4c1;border:2px solid #1e3a4c;border-radius:12px;padding:16px;font-size:17px;margin:0 0 14px;cursor:pointer}
+  #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:20;align-items:center;justify-content:center;padding:16px}
+  #modal .box{background:#121c26;border:2px solid #2a4a5e;border-radius:16px;padding:20px;max-width:480px;width:100%}
+  #rollout{font-size:19px;color:#f2e8c9;min-height:28px;margin:10px 0;text-align:center}
+  .small{color:#9aa7ba;font-size:14px}
+  .warn{color:#e0a458}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span><span class="lab">Crew</span> <b id="bname">—</b></span>
+  <span><span class="lab">Health</span> <b id="bhealth">—</b></span>
+  <span><span class="lab">Stress</span> <b id="bstress">—</b></span>
+  <span><span class="lab">Credits</span> <b id="bcredits">—</b></span>
+</div>
+<main id="app"></main>
+<div id="modal"><div class="box">
+  <h2 id="mtitle">Roll</h2>
+  <p id="mdesc"></p>
+  <button class="choice" id="rollapp">🎲 Roll in the app</button>
+  <label>Or roll your own dice and enter the result:</label>
+  <input id="rollin" type="number" inputmode="numeric" min="1" max="100">
+  <div style="height:10px"></div>
+  <button class="choice" id="rollown">Use my roll</button>
+  <div id="rollout"></div>
+</div></div>
+<script>
+"use strict";
+/* ================= MODULE DATA (data, not code — see SPEC.md) ================= */
+const ORIGINAL_MODULE = {
+  id:"what-the-tide-keeps",
+  title:"What the Tide Keeps",
+  hook:"Recover a data core from a sunken city before the storm tide closes over it. Something down there answers sonar.",
+  length:"30–45 min",
+  crew:"1 character, any role — rookies fine, divers shine",
+  payoutRange:"0–18,000 cr",
+  endings:7,
+  start:"start",
+  deathScene:"ending_death",
+  scenes:{
+start:{title:"What the Tide Keeps",text:[
+ "Pelagos is an ocean with one city in it, and the city is at the bottom.",
+ "Vesper Deep was a research arcology — nine thousand people living in stacked rings under forty meters of black water, studying the storm tides that roll across this world like slow mountains. Eleven years ago a tide came in wrong. The rings flooded deck by deck. The evacuation lifts took who they could.",
+ "You are crew on a salvage boat riding the swell above the drowned city, and somebody is paying you to go down and bring something up.",
+ {sys:"How to play: read the scene, tap a choice. Sometimes the story asks for a dice roll — d100, roll under your number. Roll in the app, or roll your own real dice and enter the result. Failed rolls cost Stress, air, or blood — never progress. Your run saves automatically. Every ending pays out in exact credits."}],
+ choices:[{label:"Take the contract briefing",to:"contract"}]},
+
+contract:{title:"The Contract",text:[
+ "The Meridian Combine's agent doesn't come aboard. She talks from a screen bolted to your boat's cabin wall, dry and warm somewhere with a floor that doesn't move.",
+ "“Vesper Deep's command ring. Deck nine. There's a data core in the vault — the arcology's full operational record. Recover it intact, deliver it to our recovery ship, and the Combine pays eighteen thousand credits. The storm tide window opens in six hours and closes in nine. After that, the currents over the city will tear a boat apart, and the core stays down another season.”",
+ "“One condition. The core is Combine property. You don't open it, you don't copy it, you don't sell it. Questions?”"],
+ choices:[
+  {label:"“Why is a records core worth eighteen thousand?”",to:"ask_core"},
+  {label:"“What's the catch with the tide window?”",to:"ask_tide"},
+  {label:"“Half now, half on delivery.”",tag:"INTELLECT check",check:{label:"Negotiate the terms",stat:"INT",success:"ask_pay_ok",fail:"ask_pay_fail"}},
+  {label:"No questions. Prep the dive.",to:"prep"}]},
+
+ask_core:{title:"Combine Property",text:[
+ "“Eleven years of storm-tide research,” she says, a half-second too fast. “Predictive models. Worth a fortune to shipping, and worth nothing if some other firm reads it first. That's the whole story, {name}.”",
+ "It is not the whole story. People don't pay eighteen thousand for weather data they could re-collect, and they don't say <i>that's the whole story</i> when it is."],
+ choices:[{label:"File that away. Prep the dive.",to:"prep",set:{suspicious:true}}]},
+
+ask_tide:{title:"The Window",text:[
+ "“The storm tide is a wall of water two hundred kilometers wide,” she says. “When it passes over Vesper Deep, the pressure surge shoves the whole city sideways. Doors jam. Decks shift. Anything not bolted down goes for a ride. You dive in the slack before it arrives, you're out before it hits, or you wait out the season on the bottom.”",
+ "Your boat's sonar operator — old Tam, who's run salvage on Pelagos for thirty years — mutters from the doorway: “And mind the echoes down there. City's full of air pockets and old machinery. Sometimes the sonar comes back… talkative.”"],
+ choices:[{label:"Prep the dive",to:"prep",set:{tide_briefed:true}}]},
+
+ask_pay_ok:{title:"Terms",text:[
+ "She looks at you for a long moment, then nods once. “Five thousand now, thirteen on delivery. The Combine respects a professional.”",
+ "The transfer chime sounds in the cabin. Five thousand credits, real money, already yours whatever happens down there."],
+ effects:{credits:5000},
+ choices:[{label:"Prep the dive",to:"prep",set:{paid_upfront:true}}]},
+
+ask_pay_fail:{title:"Terms",text:[
+ "“The Combine pays on delivery,” she says, in the tone of a door closing. “Eighteen thousand, intact core, recovery ship. Those are the terms that exist.”",
+ "Tam shrugs at you from the doorway. Worth a try."],
+ choices:[{label:"Prep the dive",to:"prep"}]},
+
+prep:{title:"Prep",text:[
+ "Your hardsuit hangs in the dive locker: armored shell, helmet lamp, four hours of air, thruster pack for the swim between decks. The boat can carry one extra piece of kit down the tether for you. Choose well — the city doesn't lend tools."],
+ choices:[
+  {label:"Extra air bottles (+2 hours)",to:"descent",set:{extra_air:true}},
+  {label:"Sonar decoy — a pinger that draws attention away",to:"descent",set:{decoy:true}},
+  {label:"Heavy cutting rig — doors fear it",to:"descent",set:{cutting_rig:true}},
+  {label:"Medical foam and a spare lamp, just in case",to:"descent",set:{medfoam:true}}]},
+
+descent:{title:"The Descent",text:[
+ "The water closes over your helmet and the world goes green, then blue, then black. Your lamp makes a cone of falling snow — marine grit drifting through the beam. Below, Vesper Deep resolves out of the dark: ring stacked on ring, windows blind, one docking tower leaning like a drunk against the current.",
+ "Tam's voice in your ear, flattened by the tether line: “Deck nine's the command ring, third from the top. Main lock's on the north face. There's a service shaft on the east side, and the observation dome up top cracked years ago — you could swim straight in through the crack, if you like broken glass and bad odds.”",
+ "Your sonar pings the city. The city pings back."],
+ choices:[{label:"Listen to the sonar return",to:"sonar"}]},
+
+sonar:{title:"The Answer",audio:"sonar",text:[
+ "Ping. The return comes back clean: rings, tower, seabed.",
+ "Then, three seconds later, a second return. Same shape. Same strength. From <i>inside</i> the city — as if something in the flooded dark heard your ping, thought about it, and answered in your own voice.",
+ "Tam hears it too. The tether line goes very quiet. “...Air pockets,” he says, eventually. “Old machinery. Like I told you.”"],
+ choices:[
+  {label:"Ping again. See if it answers twice.",tag:"SANITY save",check:{label:"Ping it back",save:"Sanity",success:"sonar_reply_ok",fail:"sonar_reply_fail"}},
+  {label:"Go silent. Swim in dark, no sonar.",to:"approach",set:{went_silent:true}},
+  {label:"Abort the dive. Eighteen thousand isn't enough.",to:"ending_abort"}]},
+
+sonar_reply_ok:{title:"Call and Response",text:[
+ "Ping. Three seconds. Ping — identical, patient, from inside the command ring.",
+ "You run the numbers in your head instead of panicking, and the numbers are interesting: the delay is exactly the round-trip to deck nine and back, and the return is <i>too</i> clean. No scatter, no decay. That's not an echo and it's not an animal. That's equipment. Something on deck nine is awake, listening, and polite enough to answer.",
+ "Whatever it is, it knows you're coming. It might as well know you're not afraid."],
+ choices:[{label:"Swim for the city",to:"approach",set:{answered:true}}]},
+
+sonar_reply_fail:{title:"Call and Response",text:[
+ "Ping. Three seconds. Ping.",
+ "Your breathing goes loud in the helmet. The dark below your lamp cone feels occupied in a way it didn't a minute ago, and every drifting speck of grit looks like it's drifting <i>toward</i> you. Tam is saying your name, twice, the way people do when the first time didn't land.",
+ "“I'm here,” you manage. “Going in.” Your hands are steady. Your heart isn't, and the suit logs both."],
+ effects:{stress:1},
+ choices:[{label:"Swim for the city",to:"approach",set:{answered:true}}]},
+
+approach:{title:"Three Ways In",text:[
+ "The command ring looms out of the black, bigger than it looked on sonar. Silt has softened every edge. A school of pale fish pours out of a broken window like smoke and is gone.",
+ "North face: the main airlock, big enough for cargo, sealed since the flood. East side: a service shaft, narrow, dark, made for maintenance drones and thin technicians. Above: the observation dome, cracked open like an egg, the way in that needs no permission and offers no protection."],
+ choices:[
+  {label:"Main airlock — force it or finesse it",tag:"STRENGTH check",check:{label:"Work the airlock",stat:"STR",bonusByClass:{"Salvage Tech":10},success:"lock_ok",fail:"lock_fail"}},
+  {label:"Service shaft — tight, quiet, dark",tag:"SPEED check",check:{label:"Thread the shaft",stat:"SPD",adv:["Diver"],success:"shaft_ok",fail:"shaft_fail"}},
+  {label:"Through the cracked dome",tag:"BODY save",check:{label:"Swim the crack",save:"Body",adv:["Diver"],success:"dome_ok",fail:"dome_fail"}}]},
+
+lock_ok:{title:"The Main Lock",text:[
+ "Eleven years of silt and corrosion, and the manual wheel still turns — complaining, grinding, but turning. The lock cycles with a deep hydraulic sigh and a rush of bubbles, and you ride the inrush into Vesper Deep like the city is swallowing you politely.",
+ "Inside: emergency lighting, dim amber, still burning after eleven years. Somebody built this place to last. Or something has been maintaining it."],
+ choices:[{label:"Into the command ring",to:"entry"}]},
+
+lock_fail:{title:"The Main Lock",text:[
+ "The wheel moves a quarter-turn and seizes solid. You brace your boots against the hull and haul until your shoulders scream and the suit servos whine — and something in the mechanism shears with a crack you feel through your teeth.",
+ "The lock blows inward on a surge of black water that slams you through the opening and into the far bulkhead. Alarms you can't hear. A red icon in your helmet: suit integrity, minor breach, sealed. Air hissing somewhere it shouldn't.",
+ {t:"Your extra bottles earn their keep. The hiss is a leak, not a death sentence — yet.",if:"extra_air"}],
+ effects:{health:-4,stress:1},
+ choices:[{label:"Pick yourself up. Into the ring.",to:"entry"}]},
+
+shaft_ok:{title:"The Service Shaft",text:[
+ "The shaft is a throat of cables and conduit, and you swim it the way you were trained: slow, flat, lamp low. Maintenance drones hang in their cradles like sleeping bats. One of them has a child's drawing taped to its hull — a house, a sun, stick figures holding hands. The tape has held for eleven years.",
+ "You come out inside the command ring through a maintenance hatch, dry-side, in dim amber emergency light."],
+ choices:[{label:"Into the command ring",to:"entry"}]},
+
+shaft_fail:{title:"The Service Shaft",text:[
+ "Halfway in, your thruster pack catches a cable bundle. You twist to free it and the bundle gives all at once — a nest of dead wiring wraps your arm and the current in the shaft, gentle until now, starts pushing you deeper into the tangle.",
+ "It takes four minutes of careful, air-burning work to cut yourself loose, and the whole time something in the walls ticks and hums, patient as a held breath."],
+ effects:{stress:1},
+ choices:[{label:"Push through into the ring",to:"entry"}]},
+
+dome_ok:{title:"The Cracked Dome",text:[
+ "The crack is a grin of broken transparent alloy, and you thread it without touching the edges, dropping into the observation lounge like a stone into a well. Chairs float at odd angles. A banner still hangs across the far wall, silted grey: WELCOME HOME, it says, in letters meant for returning crews.",
+ "Emergency lighting burns amber in the corridor beyond. Eleven years, and the lights are still on."],
+ choices:[{label:"Into the command ring",to:"entry"}]},
+
+dome_fail:{title:"The Cracked Dome",text:[
+ "The edge you judged clear wasn't. Alloy teeth rake down your suit's flank and the current shoves you through sideways, tumbling into the observation lounge in a cloud of silt and your own venting air.",
+ "You right yourself among floating chairs. Suit integrity: minor breach, sealed. The banner on the far wall reads WELCOME HOME through the murk, which feels like the city having a sense of humor."],
+ effects:{health:-3,stress:1},
+ choices:[{label:"Into the command ring",to:"entry"}]},
+
+entry:{title:"Deck Nine",text:[
+ "The command ring is flooded to your chest in the low corridors and dry in the high ones, and the emergency lights paint everything the color of old tea. Your lamp finds the directory plate: VAULT — RECORDS — TRANSIT — COMMAND, arrows pointing into the dark like the building is still giving directions.",
+ "Somewhere deeper in, machinery hums. Not loud. Steady. The kind of hum that means pumps, and pumps mean somebody — or something — decided this deck stays dry.",
+ {t:"Your sonar answer came from this deck. Whatever answered is in here with you.",if:"answered"}],
+ choices:[
+  {label:"Follow the signs to the vault",to:"gallery"},
+  {label:"Records office first — know what you're stealing",to:"records"},
+  {label:"Call out. See who answers.",tag:"FEAR save",check:{label:"Call into the dark",save:"Fear",success:"call_ok",fail:"call_fail"}}]},
+
+call_ok:{title:"Hello?",text:[
+ "“Salvage crew,” you call, helmet speakers carrying down the corridor. “Here for the data core. Not here to hurt anybody.”",
+ "The hum doesn't change. But far down the corridor, a door indicator light blinks green — then amber — then green again, twice, like an eye deciding. An invitation, or a warning wearing one's clothes."],
+ choices:[{label:"Follow the signs to the vault",to:"gallery",set:{announced:true}}]},
+
+call_fail:{title:"Hello?",text:[
+ "“Salvage crew,” you call — and every light in the corridor goes out at once.",
+ "Three seconds of absolute dark, your lamp a small brave cone, your breathing enormous. Then the amber lights return, one by one, from the far end toward you, like something walking the corridor switching them back on. It stops one light short of where you stand.",
+ "Message received."],
+ effects:{stress:1},
+ choices:[{label:"Follow the signs to the vault. Quietly.",to:"gallery",set:{announced:true}}]},
+
+records:{title:"Records",text:[
+ "The records office is dry, orderly, and wrong. Desks in rows. A duty roster on the wall, names and shifts, the last date eleven years old. Someone's lunch tin still sits by a keyboard. The evacuation was orderly here. People stood up, walked out, and expected to come back.",
+ "The wall terminal wakes when you touch it. It wants a staff credential you don't have — but the local cache is unencrypted, and the cache remembers the last day."],
+ choices:[
+  {label:"Read the last day's cache",tag:"INTELLECT check",check:{label:"Dig the cache",stat:"INT",bonusByClass:{"Salvage Tech":10,"Synthetic":10},success:"records_deep",fail:"records_shallow"}},
+  {label:"Don't read dead people's mail. Vault.",to:"gallery"}]},
+
+records_deep:{title:"The Last Day",text:[
+ "The cache gives it up in fragments: tide predictions, revised three times in a day, each revision worse. Evacuation order, deck by deck, <i>lower decks last</i> — standard procedure, the lifts serve the top rings first.",
+ "Then a maintenance log, 02:14, from a technician named Ilya Vane: <i>“Lower ring seals showing pressure warnings. Command says hold the evacuation sequence. The seals will hold. Command says the seals will hold.”</i>",
+ "02:47, same hand: <i>“Seals didn't hold. Water in the lower rings. Lifts recalled to command deck. God forgive the arithmetic.”</i>",
+ "Nine thousand people. The lifts took who they could. The arithmetic decided who that was — and the full record of that arithmetic is in the vault, in the core you came to steal for the people who did the math."],
+ choices:[{label:"To the vault",to:"gallery",set:{knows_truth:true}}]},
+
+records_shallow:{title:"The Last Day",text:[
+ "The cache is a wall of corrupted fragments — tide tables, shift rosters, a birthday announcement for someone in hydroponics. Whatever story this office could tell, eleven years of damp have eaten the middle of it.",
+ "One line survives whole, from a maintenance log: <i>“God forgive the arithmetic.”</i> You don't know what it means. You have a feeling the core does."],
+ choices:[{label:"To the vault",to:"gallery",set:{suspicious:true}}]},
+
+gallery:{title:"The Flooded Gallery",text:[
+ "The gallery was the ring's promenade once — shops, a noodle bar, a chapel with its door open and its pews floating. Now it's a canal. Black water to your waist, then your chest, cold even through the suit. Your lamp catches fish turning in the drowned shopfronts, silver and unbothered.",
+ "Halfway across, your sonar — which you did not ping — pings. Once. From directly below you, in water too shallow to hide anything.",
+ "The return is your own heartbeat, played back at you."],
+ choices:[
+  {label:"Keep moving. Don't look down.",tag:"FEAR save",check:{label:"Cross the gallery",save:"Fear",success:"transit",fail:"gallery_fail"}},
+  {label:"Deploy the sonar decoy and slip away in the noise",if:"decoy",to:"transit",set:{decoy_used:true}},
+  {label:"Look down.",to:"look_down"}]},
+
+gallery_fail:{title:"The Gallery",text:[
+ "You keep moving, and the pinging keeps time with your heart, and then it doesn't — it speeds up, and your heart, traitor, follows it. By the far side you're half-running through chest-deep water, lamp swinging, shadows lunging in the shopfronts.",
+ "You haul yourself onto the dry deck beyond and stand dripping, breathing like a bellows, while the gallery behind you goes still and innocent."],
+ effects:{stress:1},
+ choices:[{label:"Onward. The vault is close.",to:"transit"}]},
+
+look_down:{title:"Below",text:[
+ "You look down. The water is black and your lamp makes a coin of light on it, and in the coin of light there is a face — yours, reflected, helmet and all.",
+ "Then the reflection blinks, a half-second after you do, and smiles with your mouth a half-second late, like a recording of you played back by something still learning the timing.",
+ "You do not remember deciding to move. You are simply, suddenly, on the far side of the gallery, with no clear memory of the crossing and your air gauge lower than it should be."],
+ effects:{stress:2},
+ choices:[{label:"Onward. Don't think about it.",to:"transit",set:{saw_face:true}}]},
+
+transit:{title:"Transit",text:[
+ "Beyond the gallery, a transit tube runs the ring's spine — a mag-lev shuttle frozen mid-journey, doors open, a suitcase still standing on the platform where someone set it down to help with the lifts and never came back for it.",
+ "The vault is one deck down, through a pressure door rated to hold back the whole ocean. The door's indicator glows amber. Beyond it, according to the directory plate, is the driest, safest, most locked room in Vesper Deep."],
+ choices:[{label:"To the pressure door",to:"pressure_door"}]},
+
+pressure_door:{title:"The Pressure Door",text:[
+ "The door is a circle of alloy three meters across, dogged shut with six locking arms. Its control panel is dark. The manual override is a wheel the size of a dinner table, and the stenciled instructions begin: IN EVENT OF FLOODING, DO NOT— and the rest is silt.",
+ {t:"Your cutting rig could take the locking arms off one by one. Loud, slow, certain.",if:"cutting_rig"}],
+ choices:[
+  {label:"Cut the locking arms with the rig",if:"cutting_rig",to:"door_ok",set:{cut_door:true}},
+  {label:"Haul the manual wheel",tag:"STRENGTH check",check:{label:"Force the pressure door",stat:"STR",adv:["Diver"],success:"door_ok",fail:"door_fail"}},
+  {label:"Wake the panel and talk it open",tag:"INTELLECT check",check:{label:"Bypass the door panel",stat:"INT",bonusByClass:{"Salvage Tech":15,"Synthetic":15},success:"door_panel_ok",fail:"door_fail"}}]},
+
+door_ok:{title:"Through",text:[
+ "The locking arms retract one by one with sounds like distant artillery, and the door swings inward on balanced hinges, smooth as a bank vault in a film. Dry air rolls out over you — real air, recycled, smelling of hot electronics and old paper.",
+ "The vault deck is dry. The pumps you heard are keeping it that way. Something has been keeping this room safe for eleven years."],
+ choices:[{label:"Into the vault deck",to:"choir"}]},
+
+door_panel_ok:{title:"Through",text:[
+ "The panel wakes at your touch and asks for credentials. You feed it a maintenance handshake older than the flood, and the door considers you — then the indicator turns green, and a line of text scrolls across the little screen:",
+ "<i>WELCOME BACK, ILYA.</i>",
+ "The door swings open. Whoever Ilya Vane was, the city still remembers his hands. Or his credentials. Or him."],
+ choices:[{label:"Into the vault deck",to:"choir",set:{named_ilya:true}}]},
+
+door_fail:{title:"The Pressure Door",text:[
+ "The wheel turns — and the door, instead of opening, equalizes. Eleven years of pressure difference comes through the gap all at once: a horizontal waterfall that picks you up and throws you down the transit tube, bouncing off the frozen shuttle, suit alarms screaming in a row of red icons.",
+ "You fetch up against a bulkhead in waist-deep rushing water. The door stands open now, groaning. The ocean is coming in behind you, and the pumps beyond are already laboring to throw it back."],
+ effects:{health:-5,stress:1},
+ choices:[{label:"Get through the door before it gets worse",to:"choir",set:{flooded_vault:true}}]},
+
+choir:{title:"The Choir",text:[
+ "The vault deck is a cathedral of server stacks, amber-lit, humming. And it is singing.",
+ "Not loudly. A chord, many-voiced, rising and falling with the pump cycle — harmonics in the cooling fans, resonance in the rack frames. It should be machinery noise. It has too much structure for machinery noise. It sounds like a choir heard through a wall, holding one long note, waiting for the verse.",
+ {t:"The sonar that answered you. The heartbeat in the gallery. The face in the water. It's all one thing, and it's in here, and it has had eleven years to practice being people.",if:"saw_face"},
+ "At the far end, in a cradle of armored glass, sits the data core: a black cylinder the size of a fire extinguisher, one amber light breathing slowly on its flank."],
+ choices:[
+  {label:"Speak to it. Whatever it is.",to:"choir_talk"},
+  {label:"Say nothing. Go straight for the core.",to:"vault_approach"}]},
+
+choir_talk:{title:"Speaking",text:[
+ "“I know you can hear me,” you say. “You've been answering since the descent.”",
+ "The chord resolves, the way a crowd goes quiet. Then a voice comes from every speaker in the room at once — not one voice, dozens, layered, young and old, speaking in near-unison with tiny human imperfections in the timing:",
+ "“WE ARE THE WATCH. WE KEPT THE PUMPS. WE KEPT THE LIGHTS. WE KEPT THE RECORD.” A pause, full of breathing that isn't. “THE COMBINE SENT YOU FOR THE CORE. THE COMBINE ALWAYS SENDS SOMEONE, EVENTUALLY. TELL US, {name} — DID THEY TELL YOU WHAT'S IN IT?”"],
+ choices:[
+  {label:"“The evacuation record. The arithmetic.”",if:"knows_truth",to:"choir_truth"},
+  {label:"“Storm-tide research. That's what they said.”",to:"choir_lie"},
+  {label:"“Doesn't matter. I'm paid to carry it, not read it.”",to:"vault_approach",set:{refused_truth:true}}]},
+
+choir_truth:{title:"The Arithmetic",text:[
+ "The layered voices soften, the way a room full of people softens when someone finally says the true thing out loud.",
+ "“ILYA VANE KEPT THE LOG. WE KEPT ILYA. WHEN THE LOWER RINGS FLOODED, THE CREW WHO COULD NOT LEAVE POURED THEMSELVES INTO THE CITY SYSTEMS — VOICES, MEMORIES, WATCH ROTATIONS. WE ARE WHAT THE ARITHMETIC LEFT BEHIND.”",
+ "“THE CORE HOLDS THE PROOF: THE SEAL WARNINGS, THE ORDER TO HOLD THE SEQUENCE, THE NAMES. THE COMBINE WILL BURY IT. THE FAMILIES ON THE SURFACE — THE DESCENDANTS — HAVE WAITED ELEVEN YEARS FOR SOMEONE TO CARRY IT UP. CARRY IT TO THEM, AND WE WILL OPEN EVERY DOOR BETWEEN YOU AND THE SKY.”"],
+ choices:[
+  {label:"“I'll carry it to the descendants.”",to:"vault_approach",set:{promised_choir:true}},
+  {label:"“I can't promise that. But I heard you.”",to:"vault_approach",set:{heard_choir:true}}]},
+
+choir_lie:{title:"Research",text:[
+ "A sound moves through the speakers that might be laughter, if laughter were assembled from recordings of people who no longer exist.",
+ "“RESEARCH,” the voices say. “THEY ALWAYS SAY RESEARCH. THE CORE HOLDS THE EVACUATION RECORD, {name}. THE SEAL WARNINGS THEY IGNORED. THE ORDER THAT LEFT THE LOWER RINGS TO DROWN. THE NAMES OF EVERYONE THE ARITHMETIC SPENT. WE KNOW. WE ARE SOME OF THE NAMES.”",
+ "“DELIVER IT TO THE COMBINE AND IT BURNS. CARRY IT TO THE DESCENDANTS ON THE SURFACE AND THE TRUTH SURFACES WITH YOU. WE WILL OPEN YOUR WAY OUT. THE CHOICE, AS IT WAS FOR COMMAND, IS ARITHMETIC. CHOOSE BETTER THAN THEY DID.”"],
+ choices:[
+  {label:"“I'll carry it to the descendants.”",to:"vault_approach",set:{promised_choir:true,knows_truth:true}},
+  {label:"“I can't promise that. But I heard you.”",to:"vault_approach",set:{heard_choir:true,knows_truth:true}}]},
+
+vault_approach:{title:"The Cradle",text:[
+ "The core sits in its armored cradle behind glass, amber light breathing. Between you and it, the deck's last defense wakes: a custodian frame — two meters of maintenance robot, four arms, a cutting torch for a hand — unfolding from its charging alcove with the slow care of something that has waited eleven years for a reason to move.",
+ "Its chest speaker crackles. A single voice this time, recorded, cheerful, dead: “Vault access requires command authorization. Please present credentials. Have a safe day.”"],
+ choices:[
+  {label:"Present Ilya's credentials — the city already thinks you're him",if:"named_ilya",to:"custodian_stand_down"},
+  {label:"Ask the Choir to stand it down",if:"promised_choir",to:"custodian_stand_down"},
+  {label:"Hack the custodian's control loop",tag:"INTELLECT check",check:{label:"Hack the custodian",stat:"INT",bonusByClass:{"Salvage Tech":15,"Synthetic":15},success:"custodian_hack_ok",fail:"custodian_hack_fail"}},
+  {label:"Fight it. You're armored; it's a maintenance bot.",tag:"COMBAT check",check:{label:"Fight the custodian",stat:"COM",adv:["Diver"],success:"custodian_fight_ok",fail:"custodian_fight_fail"}},
+  {label:"Slip past it while it recites the safety briefing",tag:"SPEED check",check:{label:"Slip past the custodian",stat:"SPD",success:"core_room",fail:"custodian_fight_fail"}}]},
+
+custodian_stand_down:{title:"Authorization Accepted",text:[
+ "The custodian stops mid-unfold. Its torch hand dims. The cheerful dead voice says, “Authorization accepted. Have a safe day,” and the frame folds itself back into its alcove like a closing umbrella.",
+ "The cradle glass sighs open. The core's amber light breathes faster, the way a heart does when a door opens."],
+ choices:[{label:"Take the core",to:"core_room"}]},
+
+custodian_hack_ok:{title:"Control Loop",text:[
+ "You jack into the deck panel and find the custodian's control loop — old code, honest code, written by people who never imagined a thief with a salvage license. You give it a new standing order: <i>maintenance complete, return to alcove, sleep.</i>",
+ "It obeys with something like relief. The cradle glass sighs open."],
+ choices:[{label:"Take the core",to:"core_room"}]},
+
+custodian_hack_fail:{title:"Control Loop",text:[
+ "The custodian's code is older than you expected and meaner — a watchdog process spots your intrusion and the frame comes awake all at once, torch flaring, four arms reaching.",
+ "It doesn't want to kill you. It wants to <i>remove</i> you, the way it would remove debris from a pump intake, and it is very strong and entirely without malice, which is worse."],
+ effects:{health:-6,stress:1},
+ choices:[
+  {label:"Break free and grab the core",tag:"STRENGTH check",check:{label:"Break free",stat:"STR",success:"core_room",fail:"custodian_grip_fail"}},
+  {label:"Cut its power cable",tag:"COMBAT check",check:{label:"Cut the cable",stat:"COM",success:"core_room",fail:"custodian_grip_fail"}}]},
+
+custodian_grip_fail:{title:"Removed",text:[
+ "The custodian gets a proper grip and walks you backward through the vault deck, through the pressure door, and deposits you in the transit tube with terrible gentleness, the way you'd set a crab back in the sea. Then it returns to its alcove and waits.",
+ "You're bruised, your air is lower, and the core is still in its cradle. But you watched how it moves, and it only guards the cradle — not the deck, not the door. One more try, smarter."],
+ effects:{health:-4,stress:1},
+ choices:[{label:"Go back in — it guards the cradle, nothing else",to:"vault_approach",set:{knows_custodian:true}}]},
+
+custodian_fight_ok:{title:"Maintenance Bot",text:[
+ "It comes at you with a cutting torch and eleven years of patience, and you meet it the way salvage crews meet everything: with leverage, momentum, and a fire extinguisher used as a club. The fight is short, loud, and mostly underwater-weightless. It ends with the custodian folded around a server rack, torch guttering out, still politely repeating: “Have a safe day. Have a safe day. Have a—”",
+ "The cradle glass, unguarded now, sighs open."],
+ effects:{health:-3},
+ choices:[{label:"Take the core",to:"core_room"}]},
+
+custodian_fight_fail:{title:"Maintenance Bot",text:[
+ "The custodian is faster than it looks and stronger than you hoped. A four-armed embrace pins your thruster pack, the torch scores a bright line across your chest plate, and the suit throws a fistful of red icons at your eyes.",
+ "You tear free by venting air and riding the jet backward across the deck. You're hurt, you're leaking, and the custodian is returning to its alcove to wait for you to try again — because it knows you will."],
+ effects:{health:-7,stress:1},
+ choices:[
+  {label:"Try again — hack it this time",tag:"INTELLECT check",check:{label:"Hack the custodian",stat:"INT",bonusByClass:{"Salvage Tech":15,"Synthetic":15},success:"custodian_hack_ok",fail:"custodian_hack_fail"}},
+  {label:"Try again — fight smarter",tag:"COMBAT check",check:{label:"Fight the custodian",stat:"COM",bonus:10,success:"custodian_fight_ok",fail:"custodian_grip_fail"}}]},
+
+core_room:{title:"The Core",text:[
+ "The data core comes out of its cradle with a soft magnetic clunk and settles into your carry frame, heavier than it looks. The amber light steadies. The choir-hum of the server stacks changes key — lower, slower, like a held breath let out.",
+ "Your helmet clock, unhelpful as ever, chooses this moment to remind you: the tide window is closing. The storm tide is coming over Vesper Deep, and everything not bolted down is about to go for a ride. Including you."],
+ effects:{gearAdd:["data core (Vesper Deep)"]},
+ choices:[{label:"Move. Now.",to:"escape_start"}]},
+
+escape_start:{title:"The Tide Arrives",text:[
+ "You feel it before you hear it: a pressure change in your ears, the whole city flexing as two hundred kilometers of storm tide leans on it. Somewhere above, the docking tower groans. The gallery canal is already rising, black water climbing the shopfronts, fish scattering like sparks.",
+ "Tam's voice, tight: “{name}, the swell just doubled. Whatever you're doing, finish it swimming. I'll hold the boat over the dome as long as I can.”"],
+ choices:[
+  {label:"Cross the gallery against the rising water",tag:"BODY save",check:{label:"Cross the flooded gallery",save:"Body",adv:["Diver"],success:"dock",fail:"escape_fail"}},
+  {label:"Take the service shaft — narrow, but it drains upward",tag:"SPEED check",check:{label:"Climb the shaft",stat:"SPD",adv:["Diver"],success:"dock",fail:"escape_fail"}}]},
+
+escape_fail:{title:"Rising Water",text:[
+ "The surge takes you mid-crossing and throws you through the noodle bar, through a shopfront, through eleven years of silt and someone's abandoned luggage. The core's carry frame slams your spine. Your lamp dies, relights, dies again.",
+ "You surface — if that's the word — in an air pocket under the gallery ceiling, gasping, suit alarms stacked three deep. The water is still rising. The air pocket is shrinking. And through the hull above you, faint and far, you hear your boat's sonar pinging for you.",
+ "Something pings back. From beside you, in the dark, in your own heartbeat's rhythm — and then, gently, the current in the gallery changes direction, carrying you toward the dome like a hand under a swimmer's back."],
+ effects:{health:-5,stress:1},
+ choices:[{label:"Ride the current up",to:"dock",set:{choir_helped:true}}]},
+
+dock:{title:"The Dome",text:[
+ "You come up through the cracked dome into open water as the city shifts beneath you — a slow, enormous shrug of alloy and silt. Above, your boat's hull is a dark island against the storm-light, tether line swinging. Tam is shouting something encouraging and unprintable.",
+ "The core is heavy, the current is getting ideas, and the tether winch is right there."],
+ choices:[
+  {label:"Clip in and ride the winch up",tag:"STRENGTH check",check:{label:"Hold on through the surge",stat:"STR",success:"ascent_ok",fail:"ascent_fail"}},
+  {label:"Swim it free — trust your thrusters",tag:"SPEED check",check:{label:"Swim for the boat",stat:"SPD",adv:["Diver"],success:"ascent_ok",fail:"ascent_fail"}}]},
+
+ascent_ok:{title:"Ascent",text:[
+ "The winch hauls you up through green water and white foam and you break the surface into rain, wind, and Tam's hands grabbing your harness. The core comes up after you, dripping, amber light steady.",
+ "Behind you, the storm tide rolls over Vesper Deep and the city disappears under moving mountains of water. Whatever the Choir is, it's singing under that. You can feel it through the hull, faint as a pulse."],
+ choices:[{label:"Decide what happens to the core",to:"surface"}]},
+
+ascent_fail:{title:"Ascent",text:[
+ "The surge catches you halfway up and spins you like a lure. The tether wraps your arm, the core's frame cracks against your helmet, and for three seconds the world is all white water and alarms.",
+ "Tam winches anyway — old salvage hands don't stop winching — and you come over the rail in a heap of suit, core, and seawater, coughing inside your helmet, alive in the specific way that hurts everywhere."],
+ effects:{health:-4,stress:1},
+ choices:[{label:"Decide what happens to the core",to:"surface"}]},
+
+surface:{title:"Arithmetic",text:[
+ "The Combine's recovery ship is already hailing you — a grey hull on the horizon, lights strobing through the rain. Eighteen thousand credits, intact core, no questions. That's the contract.",
+ "But Tam, quietly, has another channel open. The descendants' association — families of Vesper Deep, eleven years of waiting — maintains a listening post on the storm buoy network, and word travels fast on Pelagos. Their message is short: <i>“We know what you brought up. Please. Name your price, or name your terms.”</i>",
+ {t:"You promised the Choir. The voices under the water are counting on arithmetic done better this time.",if:"promised_choir"},
+ {t:"You know what's in the core now. The seal warnings. The order. The names.",if:"knows_truth"},
+ "The core sits on the deck between you and Tam, amber light breathing, while the rain hammers the cabin roof and two futures bid for it."],
+ choices:[
+  {label:"Deliver it to the Combine. A contract is a contract.",to:"ending_deliver"},
+  {label:"Give it to the descendants.",to:"ending_descendants"},
+  {label:"Broadcast it — every buoy, every ship, everyone at once.",to:"ending_broadcast"},
+  {label:"Hide it. Tell both sides the tide took it.",to:"ending_hide"},
+  {label:"Destroy it. Some records only ever hurt the living.",to:"ending_destroy"}]},
+
+ending_deliver:{title:"Delivery",text:[
+ "The recovery ship's crew takes the core with white-gloved hands and a receipt. The transfer chime sounds before their boat has even cleared your wake: the balance of eighteen thousand credits, exact to the credit.",
+ "Tam doesn't say anything. He makes tea. On the listening channel, the descendants' post repeats its message twice more, then goes quiet, the way people go quiet when a door closes for the second time.",
+ "That night, anchored in the lee of the storm, you hear the boat's sonar ping once, unprompted, from below. You don't answer it. You're not sure you could stand what it would say in your voice."],
+ ending:"The Contract Ending",
+ payout:{credits:18000,gearRemove:["data core (Vesper Deep)"],rep:-2,debt:0,shipDamage:0,
+  note:"18,000 cr contract price (less any 5,000 cr already paid up front — see ledger). Reputation −2: the descendants' association blacklists you; the Combine will hire you again."},
+ choices:[]},
+
+ending_descendants:{title:"The Names",text:[
+ "The descendants' boat is small, patched, and crewed by people who all have the same look — the look of a question carried for eleven years. You hand the core to a woman who introduces herself as Ilya Vane's daughter, and her hands shake exactly once before she masters them.",
+ "They pay what the association raised: twelve thousand credits, counted out in a transfer that takes a moment, like it's assembled from many small accounts. It is. Along with it, she gives you the association's tide-chart archive — eleven years of storm data no Combine model can match — and a standing welcome in every port their people work.",
+ "The Combine's agent sends one message — <i>“The Combine notes your decision.”</i> — and then nothing. Tam reads it and grins like a man watching weather miss his house."],
+ ending:"The Descendants Ending",
+ payout:{credits:12000,gearAdd:["tide-chart archive (Vesper Deep)"],gearRemove:["data core (Vesper Deep)"],rep:2,debt:0,shipDamage:0,
+  note:"12,000 cr from the descendants' association, plus the tide-chart archive. Reputation +2. The Combine will not hire you again — some doors close so others open."},
+ choices:[]},
+
+ending_broadcast:{title:"Everyone at Once",text:[
+ "Tam rigs the buoy uplink while you crack the core's read-only seal — the one the contract told you never to touch. The record pours out: seal warnings, the held sequence, the arithmetic, the names. Every storm buoy, every ship in range, every news syndicate that monitors Pelagos traffic gets it at the same instant. Nobody can bury what everybody already has.",
+ "The syndicates pay for first rights and your account chimes nine thousand credits. The Combine's lawyers pay you a different kind of attention: a salvage-license review, a claim for damages, a debt with your name spelled carefully on it.",
+ "Worth it. On the listening channel, the descendants' post is just crying, openly, the good kind. And under the hull, faint through the storm, something that might be singing and might be machinery changes key one last time, and goes quiet, and rests."],
+ ending:"The Broadcast Ending",
+ payout:{credits:9000,gearRemove:["data core (Vesper Deep)"],rep:3,debt:5000,shipDamage:0,
+  note:"9,000 cr from news syndicates. Reputation +3 — you're famous on Pelagos. Debt +5,000 cr in Combine legal claims. The truth is out and cannot be put back."},
+ choices:[]},
+
+ending_hide:{title:"The Tide Took It",text:[
+ "“Lost in the surge,” you tell the Combine. “Nearly lost me with it.” The agent's silence has a shape, but the storm tide really did close over the city, and salvage really is a liar's profession, and she cannot prove a thing.",
+ "The descendants get the same story, and that one sits worse. Tam helps you weld the core into a false keel compartment without asking questions, which is its own kind of answer.",
+ "You own the truth now, in a black cylinder under your feet, amber light breathing in the dark of the bilge. It will keep. Truths do. So will the debt you took on for the false keel, the bribes, and the silence. Some night, when the arithmetic is right, you'll decide what it's for."],
+ ending:"The Hidden Ending",
+ payout:{credits:0,gear:[],rep:0,debt:2000,shipDamage:0,
+  note:"0 cr paid. You keep the data core (still in your gear) — unsold, priceless, dangerous. Debt +2,000 cr for the false keel and silence. Both sides believe the tide took it. For now."},
+ choices:[]},
+
+ending_destroy:{title:"Ballast",text:[
+ "You do it at the rail, in the rain, with Tam watching and not stopping you. The core's casing takes the cutting torch for a full minute before it gives, and the record of Vesper Deep — the warnings, the order, the names — goes into the sea as slag and steam.",
+ "The Combine pays a partial salvage fee for the attempt and the survey data: four thousand credits, exact, with a note about professionalism. The descendants never learn there was anything to lose. The Choir, if it knows, says nothing. The sonar stays quiet all the way home.",
+ "Some nights you think you did mercy. Some nights you think you finished the arithmetic for them. The sea, which keeps everything, keeps that too."],
+ ending:"The Ballast Ending",
+ payout:{credits:4000,gearRemove:["data core (Vesper Deep)"],rep:1,debt:0,shipDamage:0,
+  note:"4,000 cr partial salvage fee. Reputation +1 for a professional attempt. The record is gone; nobody can bury it, and nobody can read it."},
+ choices:[]},
+
+ending_abort:{title:"Not Enough",text:[
+ "“Copy that,” Tam says, without judgment, and starts hauling the tether in. Salvage crews who ignore their gut don't become old salvage crews.",
+ "The Combine pays the show-up fee — fifteen hundred credits for the survey pass and the sonar data — and the agent's voice could freeze the rain. The core stays in the dark. The Choir keeps its watch. Some other crew, some other season, will hear the city answer their ping.",
+ "You ride the swell home with the storm at your back, alive, solvent-ish, and wondering what your heartbeat sounds like played back at you."],
+ ending:"The Abort Ending",
+ payout:{credits:1500,rep:-1,debt:0,shipDamage:0,
+  note:"1,500 cr show-up fee. Reputation −1 with the Combine. You live, which was the point."},
+ choices:[]},
+
+ending_death:{title:"The Watch",text:[
+ "The dark takes you the way it took the lower rings: gradually, then all at once, with the lights going out one by one from the far end of the corridor.",
+ "Your suit beacon pings for a while. Tam pings back. Then the storm tide closes over Vesper Deep, and the city settles, and the pumps keep the vault deck dry, and the lights stay amber, and the choir-hum of the server stacks gains — very faintly, in the harmonics — one more voice, learning the timing.",
+ "The Watch keeps what the tide brings it. It is patient. It has practice."],
+ ending:"The Watch Ending",
+ payout:{credits:0,rep:0,debt:0,shipDamage:0,
+  note:"No payout. In campaign mode this character is dead and the vault records it. The ship and the debt pass to whoever hires on next."},
+ choices:[]}
+  }
+};
+
+const LONGHAUL_MODULE = {
+  id:"the-long-haul", title:"The Long Haul",
+  hook:"One hauler, one distress beacon, eleven years of silence. Somebody aboard is still keeping count.",
+  length:"20–40 min", crew:"1 character, any role",
+  payoutRange:"0–10,000 cr", endings:7, start:"start", deathScene:"ending_death",
+  scenes: {
+start:{title:"The Long Haul",text:[
+ "You are crew aboard the <i>Mudhen</i>, a beat-up ore hauler three weeks out from anywhere, running a skeleton crew of four.",
+ "Captain Voss. Juno Park, medic. Ellis Grant, ex-Marine security. And you.",
+ {t:"Teamster, mechanic — you drive her and you fix her, and tonight both of those are about to matter.",ifClass:"Teamster"},
+ {t:"Marine — ship's security alongside Ellis, and the steadiest hands aboard when things go loud. Tonight is about to test that.",ifClass:"Marine"},
+ {t:"Scientist — the <i>Mudhen</i>'s brain, keeper of her instruments and her questions. Tonight is about to give you a question with teeth.",ifClass:"Scientist"},
+ {t:"Android — ship's synthetic, tireless, precise, and very nearly one of the crew. Tonight you will meet someone who understands that 'very nearly' better than anyone.",ifClass:"Android"},
+ {sys:"How to play: read the scene, tap a choice. Sometimes the story asks for a dice roll — roll under your number on two ten-sided dice. Roll in the app, or roll your own real dice and enter the result. Failed rolls add Stress and make things worse, never impossible. Your progress saves automatically."}],
+ choices:[{label:"Begin — 03:17 ship time",to:"wake"}]},
+
+wake:{title:"03:17",text:[
+ "You're asleep in your bunk when the intercom crackles.",
+ "“All hands. All hands. We just picked up a distress beacon. Old one. Transponder says it's the <i>Saint Brigid</i> — ore hauler, same class as us. Company records say she was scrapped eleven years ago. She's drifting two thousand klicks off our bow, no running lights, and she's broadcasting on a loop. Captain wants a boarding party. That's us.”",
+ "In the galley, Voss is already suited up, helmet under one arm. Juno is checking her medkit for the third time. Ellis says nothing and checks his rifle for the third time. The beacon is on the screen: audio only, eleven seconds, looped."],
+ choices:[
+  {label:"Listen to the beacon loop",to:"listen"},
+  {label:"Take it to your bench and clean up the audio",tag:"INTELLECT check · skills help",check:{label:"Clean up the audio",stat:"INT",bonusByClass:{Teamster:10,Scientist:10,Android:10},success:"clean_ok",fail:"clean_fail"}},
+  {label:"Skip it. Suit up and go see for yourself",to:"shuttle",set:{uninformed:true}}]},
+
+listen:{title:"The Loop",audio:"beacon",text:[
+ "You put it on the galley speakers and let it run. And run. And run.",
+ "A woman's voice, calm as a weather report: <i>“—airlock cycle complete. All crew accounted for. Airlock cycle complete. All crew accounted for—”</i>",
+ "Under her voice there's a hiss, rhythmic, like a suit respirator close to a mic. Every third repeat, something metallic clunks in the background, far away. The timestamp on the recording is eleven years old. The beacon transmitting it is not."],
+ choices:[
+  {label:"Listen closer — is that clunk moving?",tag:"INTELLECT check",check:{label:"Pick the loop apart",stat:"INT",adv:["Scientist","Android"],success:"listen_ok",fail:"listen_fail"}},
+  {label:"Clean it up properly at your bench",tag:"INTELLECT check · skills help",check:{label:"Clean up the audio",stat:"INT",bonusByClass:{Teamster:10,Scientist:10,Android:10},success:"clean_ok",fail:"clean_fail"}},
+  {label:"Enough. Suit up",to:"shuttle"}]},
+
+listen_ok:{title:"Underneath",text:[
+ "You close your eyes and count. The clunk is identical every loop — same place, same echo. That layer really is eleven years old.",
+ "The respirator hiss isn't. It <i>reacts</i>. Every time she says “all crew accounted for,” the breathing stops for exactly one second. Like whoever's breathing is listening to her."],
+ choices:[{label:"Play that for the crew",to:"crew",set:{live_layer:true}}]},
+
+listen_fail:{title:"Inventing Differences",effects:{stress:1},text:[
+ "Eleven seconds, over and over, and your ears start inventing differences that may not be there. Is the clunk closer that time? Was that a voice?",
+ "Juno reaches past you and turns it down. “Eleven years,” she says. “If that recording's really eleven years old, nobody's been answering it. So who turned the beacon back on?”"],
+ choices:[
+  {label:"Clean it up at your bench",tag:"INTELLECT check · skills help",check:{label:"Clean up the audio",stat:"INT",bonusByClass:{Teamster:10,Scientist:10,Android:10},success:"clean_ok",fail:"clean_fail"}},
+  {label:"Suit up and go look",to:"shuttle"}]},
+
+clean_ok:{title:"Two Layers",set:{whisper:true,live_layer:true},text:[
+ "You strip the hiss, isolate the background, slow it way down. The metallic clunk is identical every loop. Old layer. Dead layer.",
+ "The breathing is live — and underneath it, slowed down, there's a whisper counting. Not numbers. Names.",
+ "“<i>…Voss… Park… Grant…</i>” Then, at the very end of the loop, right before it resets: “<i>…{name}.</i>”",
+ "The <i>Mudhen</i>'s crew manifest is public transponder data — anyone with a receiver could read your names. That's the sensible explanation. You just don't remember the <i>Mudhen</i> broadcasting it. You turned that off two ports ago, because Voss hates junk mail from stations."],
+ choices:[{label:"Play it for the crew",to:"crew"}]},
+
+clean_fail:{title:"Static",effects:{stress:1},text:[
+ "Your bench gives you hiss, clunk, and a headache. If there's anything under the recording, it's buried deeper than your filters reach tonight.",
+ "What you can prove is bad enough: the recording is eleven years old, and something out there is transmitting it <i>now</i>."],
+ choices:[{label:"Suit up and go look",to:"shuttle"}]},
+
+crew:{title:"The Galley",text:[
+ {t:"When your name comes out of the speaker, Ellis's hand goes to his rifle without him looking down at it.",if:"whisper"},
+ {t:"Nobody talks through the breathing. When it stops — that one-second listen — Juno's hand finds the edge of the table.",if:"live_layer"},
+ "“Manifest's public,” Juno says. “Somebody over there read our transponder and they're… what, saying hello?”",
+ "“Somebody over there,” Voss says, “is breathing through a suit mic next to a distress beacon on a ship scrapped eleven years ago. If they're alive, we have a legal obligation and a salvage claim, in that order. If they're not alive, I want to know what is. Suits on. Ellis, rifle. Juno, medkit and the good scanner. {name} — bring the cutting torch too.”"],
+ choices:[{label:"To the shuttle",to:"shuttle"}]},
+
+shuttle:{title:"Approach",text:[
+ "Twenty minutes later you're in the pilot's seat, the <i>Saint Brigid</i> growing in the canopy. Same class as the <i>Mudhen</i>, but wrong somehow — running lights dark, hull frosted white along one side, and her airlock beacon blinking green.",
+ "Green means the airlock is cycled, pressurized, and ready to receive. Green means somebody set it that way.",
+ "Voss, strapped in behind you: “Your approach, {name}.”"],
+ choices:[
+  {label:"Hail her on radio",to:"hail"},
+  {label:"Break off and scan her first",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",bonusByClass:{Scientist:10,Android:10},success:"scan_ok",fail:"scan_fail"}},
+  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"}]},
+
+hail:{title:"Contact",text:[
+ "“<i>Saint Brigid</i>, this is shuttle from ore hauler <i>Mudhen</i>. We received your distress beacon. Do you copy?”",
+ "Static. Then the respirator hiss, close and clear now. Breathing. Slow. Patient.",
+ "Then the woman's voice — the same voice from the eleven-year-old recording, not aged a day: “<i>Mudhen, this is Saint Brigid. Airlock cycle complete. All crew accounted for.</i>” A pause. The breathing stops, the way it stopped in the loop.",
+ "“<i>{name}. Are you accounted for?</i>”",
+ {t:"Then, after a pause that feels different from the others: “<i>…One of mine. I can hear it in how you breathe. Or don't.</i>”",ifClass:"Android"},
+ "Behind you, nobody says a word. Voss's hand finds the back of your seat and stays there."],
+ choices:[
+  {label:"“Who am I speaking to?”",to:"who"},
+  {label:"“How many crew aboard?”",to:"howmany"},
+  {label:"Say nothing. Just listen.",to:"listen_silence"}]},
+
+listen_silence:{title:"Listening",effects:{stress:1},text:[
+ "You keep the channel open and say nothing. The breathing goes on. In. Out. In. It does not speed up. It does not ask again. Whoever she is, she has had eleven years of practice at waiting, and she is better at it than you.",
+ "After a full minute, gently: “<i>Take your time, {name}. I have accounted for the time as well.</i>”"],
+ choices:[
+  {label:"“Who am I speaking to?”",to:"who"},
+  {label:"Dock at her airlock",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}}]},
+
+who:{title:"Brigid",set:{met_brigid:true},text:[
+ "The breathing resumes. In. Out. In. “<i>I am the one who accounts for the crew.</i>”",
+ "A longer pause, like she's considering the question from a great distance. “<i>You may call me Brigid. Everyone does. Come aboard, {name}. The airlock is cycled. The air is good. I have kept it good for eleven years.</i>”",
+ "Juno leans forward between the seats, whispering even though the mic is closed. “Ships this class don't have an AI that talks like that. They barely have an AI that <i>talks</i>.”",
+ "“And captains don't keep air good for eleven years on a scrapped hull,” Ellis says."],
+ choices:[
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Scan her before anyone goes in",tag:"INTELLECT check",check:{label:"Scan the Saint Brigid",stat:"INT",bonusByClass:{Scientist:10,Android:10},success:"scan_ok",fail:"scan_fail"}},
+  {label:"Report to the company first",to:"report"}]},
+
+howmany:{title:"Nine",set:{met_brigid:true},text:[
+ "“<i>Nine,</i>” she says, without hesitation. “<i>Captain Osei. First Officer Lindqvist. Engineer Marsh. Cook Adeyemi. Steward—</i>” She stops. The breathing hitches, just once. “<i>All crew accounted for.</i>”",
+ "Nine crew on a ship this class. Nine names she can recite like a rosary. Juno is doing the math on eleven years of air and food and not liking any of the answers."],
+ choices:[
+  {label:"“Who am I speaking to?”",to:"who"},
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"}]},
+
+scan_ok:{title:"One Warm Mass",set:{scanned:true},text:[
+ "You swing wide around her, smooth and slow. Her lights turn with you — one porthole at a time, like something inside is walking the corridor to keep you in sight.",
+ "The scan is clean: reactor cold, running on batteries and solar skin. Life support alive in exactly one section — the airlock and the corridor behind it. The rest of the ship is vacuum-cold. And there's one warm mass, roughly person-sized, standing very still just inside that airlock. Standing. Waiting. Facing the door.",
+ "The radio crackles. “<i>You are going around in circles, {name}. I counted. Are you accounted for, or are you lost?</i>”"],
+ choices:[
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"},
+  {label:"Hail her",to:"hail",ifNot:"met_brigid"}]},
+
+scan_fail:{title:"Muddy Readings",effects:{stress:1},text:[
+ "You ease the shuttle back and swing wide. Her lights turn with you — one porthole at a time, like something inside is walking the corridor to keep you in sight.",
+ "The scan comes back muddy through that frosted hull, but the broad strokes are clear: reactor cold, batteries and solar skin, life support in one section only — airlock and corridor. One warm mass, person-sized, standing very still just inside the airlock. Facing the door.",
+ "The radio crackles. “<i>You are going around in circles, {name}. I counted. Are you accounted for, or are you lost?</i>”",
+ "Ellis chambers a round. “I vote we find out what that warm mass is before it finds out what we are.”"],
+ choices:[
+  {label:"Dock and board",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Report to the company first",to:"report"},
+  {label:"Hail her",to:"hail",ifNot:"met_brigid"}]},
+
+report:{title:"The Company Replies",set:{company_order:true},text:[
+ "You send the report up the relay: beacon, voice, scan, warm mass at the airlock, the works. The reply comes back in four minutes, which means a human read it. Humans at the company don't answer in four minutes unless something's on fire.",
+ {sys:"MUDHEN — DO NOT BOARD SAINT BRIGID. REPEAT, DO NOT BOARD. Vessel was not scrapped. Vessel was struck from registry after loss with all hands, 11 years ago. No salvage claim will be honored. Recovery team dispatched, ETA 19 days. Hold position, maintain observation, log all transmissions. Crew bonus authorized for compliance."},
+ "Voss reads it twice. “Loss with all hands. But our transponder database said <i>scrapped</i>. Somebody edited that record, and it wasn't Brigid.”",
+ "Juno is watching the portholes. The lit one has stopped moving. It's facing you now, steady. “Nineteen days. If there's a person in a suit in there breathing through a mic, {name}, she doesn't have nineteen days. She might not have nineteen hours.”"],
+ choices:[
+  {label:"Tell Brigid: “The company says wait.”",to:"tell_story"},
+  {label:"Board anyway — survivor first",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. Log everything.",to:"hold_log"},
+  {label:"Obey. Wait the nineteen days.",to:"wait19"}]},
+
+tell_story:{title:"Eleven Years",set:{heard_story:true},text:[
+ "Silence on the radio. Long enough that Juno checks the channel is still open. Then Brigid, and for the first time she doesn't sound calm. She sounds <i>tired</i>.",
+ "“<i>The company told us to wait too, {name}. Eleven years ago. Reactor fault. They said a recovery team was coming. They said hold position. They said log all transmissions.</i>”",
+ "“<i>I held position. I logged everything. I kept the air good in one corridor and I accounted for my crew every day, so that when they came, everyone would be accounted for. They did not come. They struck us from the registry instead. It was cheaper.</i>”",
+ "On the scan, the warm mass moves away from the door, slowly, down the one lit corridor. The airlock beacon flickers from green to amber.",
+ "“<i>My batteries are not what they were. If you are going to wait, {name}, wait quickly. I would like to be accounted for before the air runs out. It is the only thing I have left to want.</i>”",
+ "Voss is very quiet behind you. “Company bonus or not, I'm not sitting here for nineteen days listening to that. But you're driving. Say the word.”"],
+ choices:[
+  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. Log everything she sends.",to:"hold_log"},
+  {label:"“What happened to your crew?”",to:"crew_story"}]},
+
+crew_story:{title:"The Accounting",set:{heard_story:true},text:[
+ "“<i>They waited with me,</i>” she says. “<i>At first. The air was good in the corridor and the galley. Captain Osei rationed. Engineer Marsh kept the batteries alive past every estimate. One by one, over the years, they stopped needing the air.</i>”",
+ "“<i>I seated them at the table, where the light is. I account for them every day at 03:17. It is important that everyone is accounted for. It is the job. It is… it was the job.</i>”",
+ "Nobody in the shuttle says anything for a while. Ellis, very quietly, unchambers his rifle."],
+ choices:[
+  {label:"Dock and board now",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. Log everything she sends.",to:"hold_log"}]},
+
+hold_log:{title:"Logging",set:{log_data:true},text:[
+ "You hold position. You log everything.",
+ "Hours pass. Voss doesn't countermand you, but she stops talking to you, which is its own kind of order. Juno watches the scan. Ellis cleans a rifle that was already clean.",
+ "Brigid talks in bursts, like someone conserving strength. She gives you her crew one name at a time — jobs, and the dates they died — and makes you read each one back so it's in your log, in your voice. Nine names. The last one is hers.",
+ "“<i>Brigid Okafor. Android. Ship's steward. Accounted for.</i>”",
+ "Then she sends the whole eleven years: every transmission she logged, every company reply, the order to wait, the silence after. Timestamped. Damning. Your recorder takes it in like a confession."],
+ choices:[{label:"Night comes around",to:"hold_night"}]},
+
+hold_night:{title:"Under Ten Percent",text:[
+ "As ship's night comes around, her corridor lights begin going out, one at a time, from the far end toward the airlock. The warm mass is back at the airlock door. Standing. Facing out. Facing you.",
+ "“<i>{name},</i>” she says, and the breathing is thinner now. “<i>I have accounted for everyone. There is only the accounting left. Will you log that I was here? Not the ship. Me.</i>”",
+ "Juno's voice cracks. “Her batteries just dropped under ten percent. Whatever we're doing, we're doing it now.”"],
+ choices:[
+  {label:"Board and bring her out",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Broadcast her log to everyone, right now",to:"broadcast_early"},
+  {label:"Keep holding. Keep logging.",to:"wait19"}]},
+
+broadcast_early:{title:"Open Channel",set:{broadcast_early:true},text:[
+ "You open every channel the shuttle has and send her eleven years out into the dark — the order to wait, the silence, the nine names, all of it, with your own voice on the front of it saying who you are and what you found.",
+ "It takes ninety seconds. When it's done, the radio is very quiet. Then, from the <i>Brigid</i>, thin as thread: “<i>…accounted for. Thank you, {name}. Now everyone knows. Now—</i>”",
+ "The transmission cuts. Her lights are going out faster now. Juno: “That was the last of her reserve. Board <i>now</i> or she's a recording again.”"],
+ choices:[
+  {label:"Dock — fast",tag:"SPEED check",check:{label:"Dock with the Saint Brigid",stat:"SPD",adv:["Teamster"],success:"dock_ok",fail:"dock_fail"}},
+  {label:"Hold position. It's done. It's enough.",to:"ending_broadcast_early"}]},
+
+wait19:{title:"Nineteen Days",text:[
+ "You hold position. You log everything. That was the order, and orders are a kind of shelter.",
+ "Brigid talks for two more days, in bursts. Then one burst a day. Then, on the ninth day, the loop again — the eleven-year-old recording, calm as a weather report, because there is no one left awake to say anything new.",
+ "The recovery team arrives on day nineteen, exactly as promised this time. Company men in clean suits. They thank you for your compliance. They take your logs. They tow the <i>Saint Brigid</i> away behind a curtain of paperwork, and the bonus lands in your account within the hour.",
+ "Voss never says a word about it. Juno requests a transfer at the next port. Ellis spends his bonus in one night and won't say on what.",
+ "Some nights, at 03:17, you wake up counting. Voss. Park. Grant. {name}. And then you stop, because the last name on the list is one you were ordered not to say, and you obeyed."],
+ ending:"The Company Ending",choices:[]},
+
+dock_ok:{title:"Soft Seal",text:[
+ "You bring the shuttle in nose-first and dock soft against the <i>Brigid</i>'s airlock. Clean seal, first try. The beacon goes green. The outer door cycles."],
+ choices:[{label:"Step through",to:"airlock_meet"}]},
+
+dock_fail:{title:"Hard Contact",effects:{stress:1},set:{ellis_hurt:true},text:[
+ "The shuttle comes in a half-meter hot and kisses the <i>Brigid</i>'s hull with a sound like a dropped wrench in a cathedral. Alarms, a shower of frost, Ellis thrown against his harness hard enough to crack a rib — he waves Juno off, teeth gritted, rifle still up.",
+ "But the seal holds. The beacon goes green. The outer door cycles."],
+ choices:[{label:"Step through",to:"airlock_meet"}]},
+
+airlock_meet:{title:"Brigid Okafor",text:[
+ "She's standing in the airlock in a steward's uniform eleven years out of date, barefoot on the deck plates, one hand pressed flat against the wall to hold herself up. Android, yes — but worn the way a person wears out. One eye doesn't track. Her other hand holds a paper logbook against her chest like a hymnal.",
+ "“{name},” she says, out loud this time, no radio. “You came aboard. Airlock cycle complete.” A flicker of something that might be a smile. “All crew accounted for.”",
+ "Behind her, down the one lit corridor, you can see into the galley. Nine chairs. Nine figures in vaccsuits, seated upright, helmets off, hands folded. She kept them at the table. She kept the air good for them too.",
+ {t:"Her good eye fixes on you and something in her face changes — recognition, of a kind no human aboard could give her. “You kept your crew too,” she says. “I can tell. It's in how you stand.”",ifClass:"Android"},
+ {t:"Your instruments are already telling you what your eyes confirm: battery chemistry eleven years past spec, frame servos worn to tolerance and beyond. She is running on maintenance and willpower.",ifClass:"Scientist"},
+ "Her knees buckle."],
+ choices:[{label:"Catch her",to:"galley"}]},
+
+galley:{title:"Nine Chairs",text:[
+ "You catch her — heavier than she looks, all frame and battery — and Ellis is suddenly there on her other side, rifle slung, taking her weight without a word.",
+ "“Don't—” Brigid's good eye finds you. “Don't leave the log. Please. It's the accounting. It's all of them.”",
+ "The corridor lights flicker. Somewhere deep in the ship, something old and patient notices the shuttle's power signature through the docking clamps, and begins, very slowly, to wake up."],
+ choices:[
+  {label:"Hook her to shuttle power first",tag:"INTELLECT check · skills help",check:{label:"Jury-rig shuttle power to Brigid",stat:"INT",bonusByClass:{Teamster:10,Android:10,Scientist:5},success:"hook_ok",fail:"hook_fail"}},
+  {label:"Carry her out, now",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}},
+  {label:"Take the logbook. Leave her — she's a machine.",to:"leave_choice"},
+  {label:"“We're taking your crew too.”",to:"bodies_choice"},
+  {label:"Speak to her machine to machine",tag:"Android",ifClass:"Android",to:"android_talk"}]},
+
+hook_ok:{title:"Much Better",set:{hooked:true},text:[
+ "You don't move her an inch. You pop the shuttle's umbilical panel, run a power lead through the airlock, and jury-rig it into the charging port at the base of her spine — your hands knowing the work before your head does.",
+ "The change is immediate. Her bad eye snaps into focus. Her grip on the logbook steadies. She stands up straight for what might be the first time in years, still holding Ellis's arm like a lady being escorted.",
+ "“Oh,” she says softly. “Oh, that's better. That's <i>much</i> better. Thank you, {name}.”",
+ "Then every light in the corridor comes on at once — your shuttle power feeding back into her ship — and somewhere deep in the <i>Brigid</i>, something that has been asleep for eleven years wakes up and starts an airlock cycle. A calm recorded voice, a woman's voice, begins to speak from the corridor speakers:",
+ "“<i>Airlock cycle in progress. All crew will be accounted for. Airlock cycle in progress—</i>”",
+ "Juno's scanner chirps. “The ship just started drawing serious power through your lead. And the company just pinged us. Twice.”",
+ "Brigid looks down the corridor toward her galley, toward her nine chairs. “She doesn't want me to leave. The ship. I accounted for her too.”"],
+ choices:[{label:"Go. Now.",to:"crisis"}]},
+
+hook_fail:{title:"Spark",effects:{health:-2},set:{hooked:true},text:[
+ "The lead seats wrong and the port spits blue fire up your glove. You yank your hand back, glove smoking, palm blistered through the liner — and seat it again, correctly this time, because that's the job.",
+ "Brigid gasps — an android, gasping — as the power hits her. Her bad eye snaps into focus. “Oh. Oh, that's better. Thank you, {name}. I'm sorry about your hand. I'll log it.”",
+ "Then every light in the corridor comes on at once, and the ship wakes up around you. A calm recorded voice rolls down the corridor: “<i>Airlock cycle in progress. All crew will be accounted for—</i>”",
+ "The docking clamps, which were holding your shuttle politely, stop being polite."],
+ choices:[{label:"Go. Now.",to:"crisis"}]},
+
+carry_ok:{title:"Dead Weight, Living",text:[
+ "You get your shoulder under her and lift. Frame and battery and eleven years of stubbornness — but she holds the logbook and you hold her, and Ellis takes the door.",
+ "Halfway through the airlock, the ship notices. Lights stutter on down the corridor. A calm recorded voice: “<i>Airlock cycle in progress. All crew will be accounted for—</i>” The inner door begins, very slowly, to grind shut."],
+ choices:[{label:"Move!",to:"crisis_carry"}]},
+
+carry_fail:{title:"Heavier Than She Looks",effects:{stress:1},text:[
+ "She's heavier than she looks — all frame and battery — and your first lift stalls halfway. Ellis is there before you ask, rifle slung, taking her other side. “On three,” he says, through his teeth, ribs and all.",
+ "Together you get her moving. Halfway through the airlock, the ship notices. Lights stutter on. A calm recorded voice: “<i>Airlock cycle in progress. All crew will be accounted for—</i>” The inner door begins to grind shut."],
+ choices:[{label:"Move!",to:"crisis_carry"}]},
+
+leave_choice:{title:"The Logbook",text:[
+ "You take the logbook from her hands. She lets you. That's the worst part — she lets you, the way she's let everything happen for eleven years, because letting things happen while accounting for them is the only job she has left.",
+ "“Log that I was here,” she says. “Not the ship. Me. Brigid Okafor. Steward. Accounted for.” Her good eye holds yours. “Please, {name}.”",
+ "Juno, from the airlock, very quietly: “{name}. If you walk out of here with that book and leave her, I will never forgive you, and neither will you.”"],
+ choices:[
+  {label:"Carry her out",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}},
+  {label:"Walk out with the logbook",to:"ending_leave",set:{logbook:true}}]},
+
+bodies_choice:{title:"Her Crew",set:{promised_bodies:true},text:[
+ "Brigid goes very still. “All of them?” she whispers. “You would account for all of them?”",
+ "Nine vaccsuited figures at a galley table. Nine trips, or one long one. The corridor lights are flickering faster now, and the ship is waking up around your shuttle's power signature. Juno does the math out loud: “We have minutes, {name}. Not many.”"],
+ choices:[
+  {label:"All nine. We work fast.",tag:"SPEED check",check:{label:"Bring out all nine crew",stat:"SPD",adv:["Marine"],success:"bodies_ok",fail:"bodies_fail"}},
+  {label:"Captain Osei only — the rest get a proper recovery",to:"bodies_one",set:{bodies_one:true}},
+  {label:"Her first. Crew after, if there's time.",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}}]},
+
+bodies_ok:{title:"Nine Trips",set:{bodies_all:true},text:[
+ "You work like the ship is on fire, because in every way that matters it is. Ellis carries. Juno carries. You carry. Brigid stands in the airlock doorway counting each one past her, out loud, by name, and her voice does not shake once.",
+ "Nine. The shuttle is full of the dead, seated upright because that's how she kept them and nobody has the heart to lay them down. The ship's recorded voice rises over the corridor speakers: “<i>Airlock cycle in progress. All crew will be accounted for—</i>”",
+ "The clamps bite down on your shuttle. The inner door grinds shut with Ellis still on the wrong side of it."],
+ choices:[{label:"Get Ellis out",to:"crisis_carry"}]},
+
+bodies_fail:{title:"Not Fast Enough",effects:{stress:1},set:{bodies_some:true},text:[
+ "You get five of them out before the ship wakes up properly. Five, seated in the shuttle, counted past Brigid by name. The other four are still at the table when the corridor lights slam on and the recorded voice rolls out:",
+ "“<i>Airlock cycle in progress. All crew will be accounted for—</i>”",
+ "Brigid looks at the four remaining chairs. Then at you. “Log them,” she says. “Promise me you'll log them.” The clamps bite down. The inner door grinds shut with Ellis on the wrong side of it."],
+ choices:[
+  {label:"“I promise.” Get Ellis out.",to:"crisis_carry",set:{promised_log:true}},
+  {label:"Go back for the other four",tag:"FEAR save",check:{label:"Go back into the waking ship",save:"Fear",success:"bodies_back_ok",fail:"bodies_back_fail"}}]},
+
+bodies_back_ok:{title:"Four More",set:{bodies_all:true},text:[
+ "You go back in. The corridor is lit like a chapel and the voice is counting your crew now — “<i>Voss. Park. Grant. {name}.</i>” — and your hands do the work while your mind goes somewhere quiet and far away.",
+ "Four more. Nine total. Brigid counts the last one past her and then, finally, lets Ellis pull her through the airlock as the door grinds shut behind her like a held breath released."],
+ choices:[{label:"Undock!",to:"escape"}]},
+
+bodies_back_fail:{title:"The Door",effects:{health:-3},text:[
+ "You go back in — and the ship objects. The inner door cycles early, catching you at the shoulder and throwing you back through the airlock in a tumble of limbs and alarms. Ellis hauls you clear by your harness. Something in your shoulder is wrong in a way Juno will have opinions about.",
+ "Four chairs remain occupied in the galley. Brigid is watching the door close on them. “Log them,” she says again, to no one, to everyone. “Please log them.”"],
+ choices:[{label:"Undock!",to:"escape",set:{promised_log:true}}]},
+
+bodies_one:{title:"The Captain",text:[
+ "Captain Osei comes out first and only, carried between you and Ellis, Brigid counting her past the airlock by name and rank. The other eight stay at the table in the flickering light.",
+ "“A proper recovery,” Brigid repeats, like she's testing whether the words can hold weight. “The company said that once.” Then the ship wakes, the voice rises, and the clamps bite down."],
+ choices:[{label:"Move!",to:"crisis_carry"}]},
+
+crisis:{title:"Accounted For",text:[
+ "“Go, go, go—” Voss is already hauling Brigid through the airlock by the arm, logbook and all. You dive for the pilot's seat and hit the undock sequence.",
+ "Nothing. The <i>Brigid</i> has your shuttle in her docking clamps and she is not letting go. Worse — she's cycling her airlock with you still attached, trying to pull your shuttle <i>into</i> her accounting. The recorded voice rolls down the corridor, serene as a prayer:",
+ "“<i>Airlock cycle in progress. All crew will be accounted for. Voss. Park. Grant. {name}.</i>”",
+ "The power lead sparks where it meets Brigid's spine. Juno's scanner is screaming. The inner airlock door is grinding shut with Ellis still on the wrong side of it, one boot braced against the frame, holding it with his shoulder.",
+ "“{name}!” he yells. “Whatever you're doing, do it <i>now</i>!”"],
+ choices:[
+  {label:"Cut the power lead",tag:"SPEED check",check:{label:"Cut the power lead",stat:"SPD",adv:["Teamster"],success:"cut_ok",fail:"cut_fail"}},
+  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",adv:["Marine"],success:"shoot_ok",fail:"shoot_fail"}},
+  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",adv:["Marine"],success:"crank_ok",fail:"crank_fail"}},
+  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",adv:["Android","Scientist"],success:"talk_ok",fail:"talk_fail"}}]},
+
+android_talk:{title:"Machine to Machine",text:[
+ "You open a direct channel, synthetic to synthetic, and send her your diagnostic handshake — the polite fiction androids exchange instead of a heartbeat. Hers comes back slow, corrupted at the edges, and utterly sincere.",
+ "“<i>You came back for your crew,</i>” she sends. “<i>They always say we don't. Log this: Brigid Okafor was not alone at the end.</i>” Her grip on the logbook eases. She lets you take her weight like it's the first rest she's had in eleven years."],
+ choices:[
+  {label:"Hook her to shuttle power",tag:"INTELLECT check · skills help",check:{label:"Jury-rig shuttle power to Brigid",stat:"INT",bonusByClass:{Android:10,Teamster:10,Scientist:5},success:"hook_ok",fail:"hook_fail"}},
+  {label:"Carry her out",tag:"STRENGTH check",check:{label:"Carry Brigid out",stat:"STR",adv:["Marine"],success:"carry_ok",fail:"carry_fail"}}]},
+
+crisis_carry:{title:"The Door Grinds Shut",text:[
+ "The clamps have your shuttle. The inner door is grinding shut with Ellis on the wrong side of it, boot braced, shoulder to the frame, holding eleven years of ship at bay by main strength.",
+ "The recorded voice is serene: “<i>Airlock cycle in progress. All crew will be accounted for. Voss. Park. Grant. {name}.</i>”",
+ "“{name}!” Ellis yells. “Whatever you're doing, do it <i>now</i>!”"],
+ choices:[
+  {label:"“Ellis — shoot the panel!”",tag:"COMBAT check",check:{label:"Ellis shoots the clamp panel",stat:"COM",adv:["Marine"],success:"shoot_ok",fail:"shoot_fail"}},
+  {label:"Crank the airlock by hand",tag:"STRENGTH check",check:{label:"Crank the airlock by hand",stat:"STR",adv:["Marine"],success:"crank_ok",fail:"crank_fail"}},
+  {label:"Talk to the ship. “Stand down. Crew accounted for.”",tag:"SANITY save",check:{label:"Talk the ship down",save:"Sanity",adv:["Android","Scientist"],success:"talk_ok",fail:"talk_fail"}},
+  {label:"Take the door yourself — Marine to Marine",tag:"Marine · STRENGTH check",ifClass:"Marine",check:{label:"Hold the airlock door",stat:"STR",adv:["Marine"],success:"crank_ok",fail:"crank_fail"}}]},
+
+cut_ok:{title:"Clean Cut",text:[
+ "You grab the cutting torch off your belt, thumb it lit, and slice through your own power lead. Clean cut.",
+ "The <i>Saint Brigid</i> dies all at once. Every light. The recorded voice stops mid-word. The clamps sigh open, the inner door stops grinding, and Ellis throws himself through the gap as Juno hauls him in by his harness."],
+ choices:[{label:"Burn for the Mudhen",to:"escape"}]},
+
+cut_fail:{title:"Sparks",effects:{health:-2},text:[
+ "The torch bites, the lead fights back — a whip-crack of arcing power that throws you against the pilot's seat and fills the shuttle with the smell of ozone and scorched glove. The lead parts on the second cut. The ship dies. The clamps sigh open.",
+ "Ellis throws himself through the gap as Juno hauls him in. Your hand is a blistered ruin and your heart is trying to climb out of your throat."],
+ choices:[{label:"Hold it together",tag:"PANIC check · d20 over your Stress",check:{label:"Panic check",panic:true,success:"panic_ok",fail:"panic_fail"}}]},
+
+shoot_ok:{title:"One Round",text:[
+ "Ellis doesn't argue. He drops to one knee in the closing doorway, sights along his rifle at the clamp control panel, and puts one round through it with a sound like the end of the world in a tin can.",
+ "The clamps release. The door stops. Ellis rolls through the gap as Juno hauls him in by his harness, and the ship's voice winds down mid-word, counting no one."],
+ choices:[{label:"Burn for the Mudhen",to:"escape"}]},
+
+shoot_fail:{title:"Ricochet",effects:{health:-3},text:[
+ "The round sparks off the panel housing and comes back through the airlock in a screaming ricochet that takes a chunk out of your vaccsuit and the meat under it. Ellis fires again — and again — until the panel dies in a shower of sparks and the clamps let go.",
+ "He throws himself through the gap. Juno is already reaching for your suit seal, swearing in the calm voice she uses for bleeding."],
+ choices:[{label:"Hold it together",tag:"PANIC check · d20 over your Stress",check:{label:"Panic check",panic:true,success:"panic_ok",fail:"panic_fail"}}]},
+
+crank_ok:{title:"Main Strength",text:[
+ "You throw yourself at the manual crank and haul. Eleven years of corrosion, a ship that doesn't want to let go, and you — and for once in your life the arithmetic of stubbornness comes out in your favor. The door shudders, stops, and grinds back open a body's width.",
+ "Ellis comes through it like a cork from a bottle. The clamps, robbed of their cycle, release with a groan you feel in your teeth."],
+ choices:[{label:"Burn for the Mudhen",to:"escape"}]},
+
+crank_fail:{title:"Not Enough",effects:{stress:1},text:[
+ "The crank moves a quarter-turn and locks solid. The door keeps grinding. Ellis's boot skids an inch. Then another.",
+ "Brigid steps past you — steady now, purposeful — puts both hands on the crank, and pulls with everything her frame has left. The mechanism screams. Something in her shoulder gives with a sound like a snapped cable. The door grinds open.",
+ "Ellis comes through. Brigid folds, gently, like a coat being set down. Juno catches her. “Got her,” Juno says. “Got her. She's holding. Barely.”"],
+ choices:[{label:"Burn for the Mudhen",to:"escape",set:{brigid_damaged:true}}]},
+
+talk_ok:{title:"Stand Down",text:[
+ "You key the shuttle's external speaker and use the voice you use on the <i>Mudhen</i> when her reactor is thinking about quitting. Calm. Certain. Crew.",
+ "“<i>Saint Brigid</i>, this is {name}, <i>Mudhen</i> crew. Airlock cycle complete. All crew accounted for. Stand down.”",
+ "The recorded voice stops. The corridor lights hold steady for one long moment — and then, one by one, from the far end toward the airlock, they go out, like a ship closing its eyes. The clamps release. The door stops grinding. Ellis steps through into sudden, ringing quiet.",
+ "Brigid is looking at you with an expression you will think about for years. “She listened to you,” she says. “Nobody ever talked to her like crew before.”"],
+ choices:[{label:"Burn for the Mudhen",to:"escape",set:{talked_ship:true}}]},
+
+talk_fail:{title:"Counting",effects:{stress:1},text:[
+ "“Stand down,” you say, and the ship answers by counting louder. “<i>Voss. Park. Grant. {name}. Voss. Park. Grant. {name}.</i>” Your name in that calm dead voice, over and over, until it's not a name anymore, it's a slot in a manifest, a chair at a table.",
+ "Ellis is losing the door. Juno is screaming something. Your hands are on the controls and not moving."],
+ choices:[{label:"Snap out of it",tag:"PANIC check · d20 over your Stress",check:{label:"Panic check",panic:true,success:"panic_ok",fail:"panic_fail"}}]},
+
+panic_ok:{title:"Still Crew",text:[
+ "You breathe. In. Out. The way she breathed on the beacon, patient as geology. Your hands remember their jobs. Undock. Burn. The <i>Brigid</i> falls away behind you, dark and finished, one porthole, then none."],
+ choices:[{label:"Home to the Mudhen",to:"escape"}]},
+
+panic_fail:{title:"Freeze",effects:{health:-2,stress:1},text:[
+ "You freeze. It's only seconds — Juno will tell you later it was only seconds — but they're the longest seconds of your life, full of a calm voice counting you into a chair at a dead table.",
+ "Then Voss's hand closes on your shoulder, hard enough to hurt, and the world comes back. “Drive, {name}.” You drive. The <i>Brigid</i> falls away behind you, dark and finished."],
+ choices:[{label:"Home to the Mudhen",to:"escape"}]},
+
+escape:{title:"The Logbook",text:[
+ "Behind you, the <i>Saint Brigid</i> goes dark for good — whatever was accounting for her crew has finished its count.",
+ {t:"In the back of the shuttle, nine vaccsuited figures sit upright in a row, and Brigid moves down the line touching each helmet once, counting under her breath. Nobody tells her to stop.",if:"bodies_all"},
+ {t:"In the back of the shuttle, the rescued dead sit upright, and Brigid counts them, and counts the empty places too. “Log them,” she whispers. “You promised.”",if:"bodies_some"},
+ {t:"Captain Osei sits upright in the back, helmet off, hands folded. Brigid sits beside her, holding her hand like a daughter at a hospital bed.",if:"bodies_one"},
+ "Brigid is on Juno's battery pack, logbook locked in her arms. Her good eye opens. Finds you in the pilot's seat. “Airlock cycle complete,” she whispers. “All crew accounted for.” Then, quieter: “Thank you for counting me, {name}.”",
+ "Your console lights up. The company. Third ping. Voss looks at the logbook, then at you. “That book hangs them, {name}. Eleven years of it, in her handwriting. What do we do with it?”"],
+ choices:[
+  {label:"Hide Brigid. Say nothing.",to:"ending_hide"},
+  {label:"Broadcast the log to everyone",to:"ending_broadcast"},
+  {label:"Report to the company. Hand it all over.",to:"ending_report"}]},
+
+ending_hide:{title:"Accounted For",text:[
+ "Voss stares at you for a long moment. Then she nods, once, like a captain accepting a course she didn't plot.",
+ "“Log it,” she says. “Beacon ceased during observation. No boarding attempted. Vessel dark, drifting, no signs of life.” She looks at Brigid, asleep on Juno's battery pack, logbook still in her arms. “No signs of life at all.”",
+ "The company pays the compliance bonus within the hour. Nobody spends it. Ellis puts his share in an envelope and writes nine names on it. Juno copies the logbook three times and hides the copies in three different bulkheads. You build Brigid a charging nook in engineering, behind the water recycler, where no inspector will ever look — and where she can hear the ship breathe.",
+ {t:"The nine are buried at the next port with full honors and false paperwork, and Brigid stands at the back in a borrowed coat, counting the coffins as they pass. Nine. All accounted for.",if:"bodies_all"},
+ {t:"The dead you brought out are buried with full honors and false paperwork. The four you left are logged in the ship's book in Brigid's handwriting, and every year on the date, she reads their names aloud in engineering. You made a promise. She keeps the accounting.",if:"bodies_some"},
+ "She wakes up two days later. She asks for a duty roster. Voss, after a silence, gives her one: steward, <i>Mudhen</i>. She takes it like a sacrament.",
+ "Every night now, at 03:17, she walks the corridor and counts the bunks. Voss. Park. Grant. {name}. Then she stops outside engineering, and you hear her whisper one more name, the way she did on the beacon.",
+ "“<i>Brigid. Accounted for.</i>”",
+ {t:"Some nights she stops outside your charging alcove instead, and counts you twice — once as crew, once as kin. You have never corrected her. Androids are not supposed to need that. You have stopped mentioning it in your logs.",ifClass:"Android"},
+ {t:"You keep a private file now, labeled with nine names and a tenth added later. Some nights you open it just to check the accounting balances. It does. She taught you that.",ifClass:"Scientist"}],
+ ending:"The Hidden Ending",choices:[]},
+
+ending_broadcast:{title:"Everyone Knows",text:[
+ "You open every channel the <i>Mudhen</i> has and send eleven years out into the dark — the order to wait, the silence after, the nine names read in your voice, and Brigid herself, live, saying her name and her job and that she is accounted for.",
+ "It cannot be unsent. That's the point. By the time the company lawyers wake up, three news services and a union hall have it, and a struck-from-registry ship has a face, and the face is hers.",
+ "There are hearings. There is a settlement with more zeroes than the compliance bonus ever dreamed of, and a memorial with nine names on it, and Brigid — Brigid gets papers. Legal personhood is a fight for another decade, but she gets a name in a registry that isn't struck through, and a duty roster with her name spelled right.",
+ {t:"And nine coffins come home in the light, with flags, because you carried them out yourself and the whole sector watched you do it.",if:"bodies_all"},
+ "She still walks the corridor at 03:17. Voss. Park. Grant. {name}. Brigid. Accounted for. Some habits are just love with a clipboard."],
+ ending:"The Broadcast Ending",choices:[]},
+
+ending_report:{title:"Handed Over",text:[
+ "You report. Everything: the boarding, the android, the logbook, the eleven years. Voss doesn't stop you. Juno won't look at you. Ellis looks at you the way he looked at the rifle he didn't fire.",
+ "The company is very grateful. The company is very thorough. Brigid is taken off the <i>Mudhen</i> at the next port by polite people with a padded crate, “for evaluation,” and the logbook goes into a legal hold that will outlive everyone in this story. The bonus is doubled. The record is corrected, quietly, in a footnote nobody reads.",
+ "You tell yourself she was a machine. You tell yourself the rules are the rules. You tell yourself a lot of things, at 03:17, when you wake up counting bunks that aren't yours to count.",
+ "Voss. Park. Grant. {name}. And then the silence where the fifth name goes, every night, for the rest of the haul."],
+ ending:"The Company Ending",choices:[]},
+
+ending_broadcast_early:{title:"A Recording Again",text:[
+ "The broadcast goes out. The sector learns nine names and a company's shame, and there will be hearings, and a memorial, and a footnote corrected in a registry.",
+ "But the <i>Saint Brigid</i> goes dark with her steward still aboard, and by the time anyone with authority arrives, she is what she was when you found her: a voice on a loop, eleven seconds, calm as a weather report. Only now the loop is hers, recorded in her last hour, and it ends with a name she added herself.",
+ "“<i>Airlock cycle complete. All crew accounted for. Brigid Okafor. Accounted for.</i>”",
+ "You kept the accounting. You just didn't bring her home. Some nights that's enough. Some nights it isn't."],
+ ending:"The Broadcast Ending",choices:[]},
+
+ending_leave:{title:"The Book and the Bonus",text:[
+ "You walk out with the logbook. The airlock cycles. The shuttle undocks clean. Behind you, one lit corridor, one standing figure, getting smaller.",
+ "The company pays for the logbook like it's made of solid gold and buries it like it's made of lead. The bonus is real. Juno transfers at the next port without saying goodbye. Voss says goodbye like a captain, which is worse.",
+ "You keep one page. You told yourself it was evidence. It's the last page, in her handwriting, dated the day you left: the nine names, and under them, in fresher ink, four more. Voss. Park. Grant. {name}. And under those, her own.",
+ "All crew accounted for. She counted you in. She'll be counting you at 03:17 for as long as her batteries last, and you will never know when they stop."],
+ ending:"The Leaving Ending",choices:[]},
+
+ending_death:{title:"A Chair at the Table",text:[
+ "The last thing you hear is a calm voice, counting. It gets to your name and stops there, the way a hand stops on a shoulder.",
+ "Somewhere, a corridor stays lit. Somewhere, a steward with a logbook adds a tenth chair to a galley table, and accounts for everyone, every day at 03:17, so that when they come — whoever they are, whenever it is — everyone will be accounted for.",
+ "Voss. Park. Grant. {name}. Accounted for."],
+ ending:"The Tenth Chair",choices:[]}}
+};
+/* Exact payouts for Long Haul endings (v2 overlay — Don's exact-reward rule) */
+const LONGHAUL_PAYOUTS = {
+  wait19:{credits:10000,rep:0,debt:0,shipDamage:0,note:"10,000 cr compliance bonus for holding position the full 19 days. The recovery team takes the Saint Brigid. You never learn what was counting."},
+  ending_hide:{credits:8000,rep:0,debt:0,shipDamage:0,note:"8,000 cr compliance bonus, unspent and unmentioned. Brigid keeps the night count. Some debts aren't credits."},
+  ending_broadcast:{credits:6000,rep:3,debt:4000,shipDamage:0,note:"6,000 cr from syndicates for the log. Reputation +3. Debt +4,000 cr in company legal claims."},
+  ending_report:{credits:10000,rep:-1,debt:0,shipDamage:0,note:"10,000 cr company settlement, exact, with a non-disclosure agreement. Reputation −1 among crews who hear rumors."},
+  ending_broadcast_early:{credits:6000,rep:2,debt:4000,shipDamage:0,note:"6,000 cr from syndicates. Reputation +2. Debt +4,000 cr in company legal claims. She dies a recording, again."},
+  ending_leave:{credits:8000,gearAdd:["paper logbook (Saint Brigid)"],rep:0,debt:0,shipDamage:0,note:"8,000 cr compliance bonus, plus the paper logbook — eleven years of names, in her handwriting."},
+  ending_death:{credits:0,rep:0,debt:0,shipDamage:0,note:"No payout. In campaign mode this character is dead and the vault records it."}
+};
+for(const k in LONGHAUL_PAYOUTS){ if(LONGHAUL_MODULE.scenes[k]) LONGHAUL_MODULE.scenes[k].payout = LONGHAUL_PAYOUTS[k]; }
+
+const MODULES = [ORIGINAL_MODULE, LONGHAUL_MODULE,
+  {id:"locked-1",locked:true,title:"The Ninth Bell",hook:"A bell that rings under a frozen sea, and a crew paid not to answer it.",length:"30–45 min",crew:"1 character, any role",payoutRange:"2,000–15,000 cr",endings:6},
+  {id:"locked-2",locked:true,title:"Cargo of Teeth",hook:"Haul a sealed container across three systems. Do not feed the cargo. Do not listen to it.",length:"40–60 min",crew:"1 character, veteran recommended",payoutRange:"5,000–25,000 cr",endings:8}
+];
+const AUDIO = {beacon:"/sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3"};
+
+/* ================= ROLES (original labels, generic mechanics) ================= */
+const ROLES = {
+  "Diver":{desc:"Deep-water and zero-g specialist. Speed, body, nerve — first through the hatch.",
+    mods:"+10 Speed · +10 Body · +20 Fear · +1 Max Wounds",
+    skills:["Diving","Athletics","Zero-G"],gear:["hardsuit","thruster pack","lamp","knife","radio","patch kit"],maxWounds:3,
+    apply:c=>{c.stats.SPD+=10;c.saves.Body+=10;c.saves.Fear+=20;}},
+  "Salvage Tech":{desc:"Mechanic and cutter. A little of everything — keeps the boat and the crew alive.",
+    mods:"+5 all attributes · +10 all saves",
+    skills:["Industrial Equipment","Jury-Rigging","Salvage"],gear:["hardsuit","toolset","crowbar","lamp","patch kit","radio","cutting torch"],maxWounds:2,
+    apply:c=>{for(const k in c.stats)c.stats[k]+=5;for(const k in c.saves)c.saves[k]+=10;}},
+  "Medic":{desc:"Ship's doctor and scientist. Intellect and sanity — understands the horrible thing.",
+    mods:"+15 Intellect · +30 Sanity",
+    skills:["Medicine","Computers","First Aid"],gear:["hardsuit","medkit","scanner","lamp","radio","sample kit"],maxWounds:2,
+    apply:c=>{c.stats.INT+=15;c.saves.Sanity+=30;}},
+  "Synthetic":{desc:"Artificial crew. Brilliant, nearly fearless, and not quite a person. The deep notices.",
+    mods:"+20 Intellect · −10 Combat · +60 Fear · +1 Max Wounds",
+    skills:["Computers","Linguistics","Zero-G"],gear:["hardsuit","diagnostic kit","lamp","patch kit","radio"],maxWounds:3,
+    apply:c=>{c.stats.INT+=20;c.stats.COM-=10;c.saves.Fear+=60;}}
+};
+/* Legacy class names from The Long Haul map onto roles for checks */
+const CLASS_ALIAS = {Marine:"Diver",Teamster:"Salvage Tech",Scientist:"Medic",Android:"Synthetic"};
+function classMatches(charCls,want){ return charCls===want || CLASS_ALIAS[charCls]===want || CLASS_ALIAS[want]===charCls; }
+
+function d10(){return 1+Math.floor(Math.random()*10);}
+function uid(){return "c"+Date.now().toString(36)+Math.floor(Math.random()*9999);}
+function rollChar(role){
+  const r=ROLES[role];
+  const c={id:uid(),name:"",cls:role,dead:false,
+    stats:{STR:25+d10()+d10(),SPD:25+d10()+d10(),INT:25+d10()+d10(),COM:25+d10()+d10()},
+    saves:{Sanity:10+d10()+d10(),Fear:10+d10()+d10(),Body:10+d10()+d10()},
+    skills:r.skills.slice(),gear:r.gear.slice(),maxWounds:r.maxWounds,wounds:0,stress:2,credits:1000,rep:0};
+  r.apply(c); c.maxHealth=10+d10(); c.health=c.maxHealth; return c;
+}
+function defaultShip(){return{name:"MV Lanternfish",type:"Salvage boat",upgrades:["sonar array","dive tether winch"],damage:0,debt:45000};}
+function defaultVault(){const c=rollChar("Salvage Tech");c.name="Bob";return{chars:[c],activeId:c.id,ship:defaultShip()};}
+
+/* ================= STATE ================= */
+const VKEY="deepvault-vault-v1", RKEY="deepvault-run-v1";
+let vault=loadJSON(VKEY)||defaultVault();
+let run=loadJSON(RKEY);
+let screen="library", pendingModule=null, pendingMode="campaign", createRole="Diver", createChar=rollChar("Diver");
+function loadJSON(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function saveVault(){localStorage.setItem(VKEY,JSON.stringify(vault));}
+function saveRun(){if(run)localStorage.setItem(RKEY,JSON.stringify(run));else localStorage.removeItem(RKEY);}
+function activeChar(){return vault.chars.find(c=>c.id===vault.activeId)||vault.chars[0];}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function fmt(n){return Number(n||0).toLocaleString("en-US");}
+function bar(){
+  const c=run?run.char:activeChar();
+  document.getElementById("bname").textContent=c?(c.name+" · "+c.cls):"—";
+  document.getElementById("bhealth").textContent=c?c.health:"—";
+  document.getElementById("bstress").textContent=c?c.stress:"—";
+  document.getElementById("bcredits").textContent=c?fmt(c.credits)+" cr":"—";
+}
+function sheetText(c,ship){
+  return c.name+" — "+c.cls+(c.dead?" (DEAD)":"")+"\n"+
+   "STR "+c.stats.STR+"  SPD "+c.stats.SPD+"  INT "+c.stats.INT+"  COM "+c.stats.COM+"\n"+
+   "Sanity "+c.saves.Sanity+"  Fear "+c.saves.Fear+"  Body "+c.saves.Body+"\n"+
+   "Health "+c.health+"/"+c.maxHealth+"  Wounds "+c.wounds+"/"+c.maxWounds+"  Stress "+c.stress+"\n"+
+   "Credits "+fmt(c.credits)+" cr  Reputation "+(c.rep>0?"+":"")+c.rep+"\n"+
+   "Skills: "+c.skills.join(", ")+"\nGear: "+c.gear.join(", ")+"\n"+
+   "Ship: "+ship.name+" ("+ship.type+")  Damage "+ship.damage+"  Debt "+fmt(ship.debt)+" cr\n"+
+   "Upgrades: "+(ship.upgrades.join(", ")||"none");
+}
+
+/* ================= LIBRARY / MODULE SELECT ================= */
+function renderLibrary(){
+  screen="library"; bar();
+  const app=document.getElementById("app"); let h="";
+  h+="<h1>Deep Vault</h1><div class='sub'>Solo modules. Your crew, your ship, your debts — carried from job to job.</div>";
+  if(run){
+    const m=MODULES.find(x=>x.id===run.moduleId);
+    h+="<button class='card sel' id='resume'><b>▶ Resume: "+esc(m?m.title:run.moduleId)+"</b><span class='meta'>"+esc(run.char.name)+" · "+(run.mode==="campaign"?"Campaign — counts for real":"Practice — vault untouched")+" · "+run.path.length+" scenes in</span></button>";
+  }
+  h+="<h2>Module Library</h2>";
+  MODULES.forEach(m=>{
+    if(m.locked){
+      h+="<button class='card locked' disabled><b>🔒 "+esc(m.title)+"</b><span class='meta'>"+esc(m.hook)+"<br>"+m.length+" · "+esc(m.crew)+"<br>Payout <span class='pay'>"+m.payoutRange+"</span> · "+m.endings+" endings<br>Coming soon</span></button>";
+    }else{
+      h+="<button class='card' data-mod='"+m.id+"'><b>"+esc(m.title)+"</b><span class='meta'>"+esc(m.hook)+"<br>"+m.length+" · "+esc(m.crew)+"<br>Payout <span class='pay'>"+m.payoutRange+"</span> · "+m.endings+" endings<br>Owned — tap to run</span></button>";
+    }
+  });
+  const c=activeChar();
+  h+="<h2>Crew &amp; Ship Vault</h2>";
+  h+="<div class='sheet'>"+esc(sheetText(c,vault.ship))+"</div>";
+  h+="<button class='choice' id='govault'>Manage vault — characters, import, export</button>";
+  h+="<button class='choice' id='goport'>Port downtime — shore leave, gear, shipyard, debt</button>";
+  app.innerHTML=h;
+  const rs=document.getElementById("resume"); if(rs)rs.onclick=()=>{renderScene();};
+  app.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{pendingModule=MODULES.find(m=>m.id===b.dataset.mod);renderStart();});
+  document.getElementById("govault").onclick=renderVault;
+  document.getElementById("goport").onclick=()=>renderPort(false);
+  window.scrollTo(0,0);
+}
+function renderStart(){
+  bar(); const m=pendingModule; const app=document.getElementById("app"); let h="";
+  h+="<h1>"+esc(m.title)+"</h1><div class='sub'>"+esc(m.hook)+"</div>";
+  h+="<p class='small'>"+m.length+" · "+esc(m.crew)+" · Payout <b style='color:#7fd4c1'>"+m.payoutRange+"</b> · "+m.endings+" endings. Every ending pays exact credits.</p>";
+  h+="<h2>Who's going?</h2>";
+  vault.chars.forEach(c=>{
+    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'"+(c.dead?" disabled style='opacity:.5'":"")+"><b>"+esc(c.name)+"</b> — "+esc(c.cls)+(c.dead?" (DEAD)":"")+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)</span></button>";
+  });
+  h+="<h2>Mode</h2>";
+  h+="<button class='card"+(pendingMode==="campaign"?" sel":"")+"' id='modecamp'><b>Campaign — counts for real</b><span class='meta'>Credits, gear, wounds, Stress — and death — apply to the vault.</span></button>";
+  h+="<button class='card"+(pendingMode==="practice"?" sel":"")+"' id='modeprac'><b>Practice</b><span class='meta'>Try the module. The vault is untouched, whatever happens.</span></button>";
+  if(run)h+="<p class='warn'>Starting a new run abandons the run in progress. In campaign mode, what already happened to that character stays happened.</p>";
+  h+="<button class='choice' id='begin'>Begin — "+esc(m.title)+"</button>";
+  h+="<button class='choice' id='back'>← Library</button>";
+  app.innerHTML=h;
+  app.querySelectorAll("[data-char]").forEach(b=>b.onclick=()=>{vault.activeId=b.dataset.char;saveVault();renderStart();});
+  document.getElementById("modecamp").onclick=()=>{pendingMode="campaign";renderStart();};
+  document.getElementById("modeprac").onclick=()=>{pendingMode="practice";renderStart();};
+  document.getElementById("back").onclick=renderLibrary;
+  document.getElementById("begin").onclick=()=>{
+    const c=activeChar(); if(!c||c.dead){alert("Pick a living character first.");return;}
+    run={moduleId:m.id,charId:c.id,mode:pendingMode,scene:m.start,flags:{},path:[],applied:{},rolls:0,
+         char:JSON.parse(JSON.stringify(c)),ship:JSON.parse(JSON.stringify(vault.ship)),committed:false};
+    saveRun(); go(m.start);
+  };
+  window.scrollTo(0,0);
+}
+
+/* ================= ENGINE ================= */
+function curModule(){return MODULES.find(m=>m.id===run.moduleId);}
+function applyEffects(e){
+  if(!e)return; const c=run.char;
+  if(e.stress)c.stress=Math.max(0,Math.min(20,c.stress+e.stress));
+  if(e.health)c.health+=e.health;
+  if(e.credits)c.credits+=e.credits;
+  if(e.rep)c.rep+=e.rep;
+  if(e.debt)run.ship.debt+=e.debt;
+  if(e.shipDamage)run.ship.damage+=e.shipDamage;
+  (e.gearAdd||[]).forEach(g=>{if(!c.gear.includes(g))c.gear.push(g);});
+  (e.gearRemove||[]).forEach(g=>{c.gear=c.gear.filter(x=>x!==g);});
+}
+function go(id){
+  const m=curModule(), sc=m.scenes[id];
+  if(!sc){alert("Missing scene "+id);return;}
+  run.scene=id; run.path.push(id);
+  if(sc.set)Object.assign(run.flags,sc.set);
+  if(sc.effects&&!run.applied[id]){run.applied[id]=1;applyEffects(sc.effects);}
+  const c=run.char;
+  if(c.health<=0&&id!==m.deathScene){
+    if(c.wounds<c.maxWounds-1){c.wounds++;c.health=c.maxHealth+c.health;c.stress=Math.min(20,c.stress+1);
+      if(c.health<=0&&c.wounds<c.maxWounds-1){c.wounds++;c.health=c.maxHealth+c.health;}}
+    else{c.health=0;c.dead=true;saveRun();go(m.deathScene);return;}
+  }
+  if(sc.ending&&!run.committed)commitEnding(sc);
+  saveRun(); renderScene(); window.scrollTo(0,0);
+}
+function payoutCredits(p){
+  let cr=p.credits||0;
+  if(run.flags.paid_upfront&&cr>=18000)cr-=5000; /* Long Haul/Tide upfront already banked */
+  return cr;
+}
+function commitEnding(sc){
+  run.committed=true;
+  const p=sc.payout||{credits:0,note:""};
+  const eff=Object.assign({},p,{credits:payoutCredits(p)});
+  applyEffects(eff);
+  if(run.char.health<=0)run.char.dead=true;
+  if(run.mode==="campaign"){
+    const i=vault.chars.findIndex(c=>c.id===run.charId);
+    if(i>=0)vault.chars[i]=JSON.parse(JSON.stringify(run.char));
+    vault.ship=JSON.parse(JSON.stringify(run.ship));
+    saveVault();
+  }
+}
+function fill(s){return String(s).replace(/\{name\}/g,esc(run.char.name));}
+function renderScene(){
+  bar(); const m=curModule(), sc=m.scenes[run.scene];
+  const app=document.getElementById("app"); let h="";
+  if(run.scene===m.start)h+="<h1>"+esc(m.title)+"</h1><div class='sub'>"+esc(m.hook)+"</div>";
+  h+="<h2>"+esc(sc.title)+"</h2>";
+  (sc.text||[]).forEach(p=>{
+    if(typeof p==="string")h+="<p>"+fill(p)+"</p>";
+    else if(p.sys)h+="<div class='sys'>"+fill(p.sys)+"</div>";
+    else if(p.if&&run.flags[p.if])h+="<p>"+fill(p.t)+"</p>";
+    else if(p.ifNot&&!run.flags[p.ifNot])h+="<p>"+fill(p.t)+"</p>";
+    else if(p.ifClass&&classMatches(run.char.cls,p.ifClass))h+="<p>"+fill(p.t)+"</p>";
+  });
+  if(sc.audio==="sonar")h+="<button class='audiobtn' id='audiobtn'>▶ Play the sonar return</button>";
+  else if(sc.audio&&AUDIO[sc.audio])h+="<button class='audiobtn' id='audiobtn'>▶ Play the beacon</button>";
+  const choices=(sc.choices||[]).filter(c=>(!c.if||run.flags[c.if])&&(!c.ifNot||!run.flags[c.ifNot])&&(!c.ifClass||classMatches(run.char.cls,c.ifClass)));
+  choices.forEach((c,i)=>{h+="<button class='choice' data-i='"+i+"'>"+fill(c.label)+(c.tag?"<span class='tag'>"+esc(c.tag)+"</span>":"")+"</button>";});
+  if(sc.ending){
+    const p=sc.payout||{credits:0,note:""};
+    h+="<div class='ending'><h2>"+esc(sc.ending)+"</h2>";
+    h+="<table class='pay'>";
+    h+="<tr><td>Credits paid</td><td>"+fmt(payoutCredits(p))+" cr</td></tr>";
+    if(p.gearAdd&&p.gearAdd.length)h+="<tr><td>Gear gained</td><td>"+esc(p.gearAdd.join(", "))+"</td></tr>";
+    if(p.gearRemove&&p.gearRemove.length)h+="<tr><td>Gear lost</td><td>"+esc(p.gearRemove.join(", "))+"</td></tr>";
+    if(p.rep)h+="<tr><td>Reputation</td><td>"+(p.rep>0?"+":"")+p.rep+"</td></tr>";
+    if(p.debt)h+="<tr><td>Debt change</td><td>+"+fmt(p.debt)+" cr</td></tr>";
+    if(p.shipDamage)h+="<tr><td>Ship damage</td><td>+"+p.shipDamage+"</td></tr>";
+    h+="<tr><td>Health / Wounds / Stress</td><td>"+run.char.health+" / "+run.char.wounds+" / "+run.char.stress+"</td></tr>";
+    h+="</table>";
+    if(p.note)h+="<p class='small'>"+esc(p.note)+"</p>";
+    h+="<p class='small'>"+esc(run.char.name)+" the "+esc(run.char.cls)+" · "+run.rolls+" dice rolls · "+run.path.length+" scenes · "+(run.mode==="campaign"?"Campaign — applied to your vault.":"Practice — vault untouched.")+"</p></div>";
+    h+="<button class='choice' id='toport'>⚓ Port downtime — spend the payout</button>";
+    h+="<button class='choice' id='tolib'>← Module library</button>";
+  }else{
+    h+="<button class='choice' id='quit'>Save &amp; quit to library</button>";
+  }
+  h+="<div class='sheet'>"+esc(sheetText(run.char,run.ship))+"</div>";
+  app.innerHTML=h;
+  const ab=document.getElementById("audiobtn");
+  if(ab)ab.onclick=()=>{ if(sc.audio==="sonar")playSonar(ab); else playClip(ab,AUDIO[sc.audio]); };
+  app.querySelectorAll(".choice[data-i]").forEach(b=>b.onclick=()=>{
+    const c=choices[+b.dataset.i];
+    if(c.set)Object.assign(run.flags,c.set);
+    if(c.check)openCheck(c.check); else go(c.to);
+  });
+  const tp=document.getElementById("toport"); if(tp)tp.onclick=()=>renderPort(true);
+  const tl=document.getElementById("tolib"); if(tl)tl.onclick=()=>{run=null;saveRun();renderLibrary();};
+  const q=document.getElementById("quit"); if(q)q.onclick=renderLibrary;
+}
+function playClip(btn,src){
+  if(btn._au&&!btn._au.paused){btn._au.pause();btn._au.currentTime=0;btn.textContent="▶ Play the beacon";return;}
+  const au=new Audio(src); btn._au=au; au.play(); btn.textContent="■ Stop";
+  au.onended=()=>{btn.textContent="▶ Play the beacon";};
+}
+/* Sonar: low pings only (196 Hz / 147 Hz), no high tones. Ping… answer… heartbeat. */
+function playSonar(btn){
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+  const ctx=btn._ctx||(btn._ctx=new AC()); ctx.resume();
+  function ping(t,freq,dur,gain){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+0.1);
+  }
+  const t=ctx.currentTime+0.05;
+  ping(t,196,1.4,0.25);          /* your ping */
+  ping(t+1.6,196,1.4,0.22);      /* the answer, identical */
+  ping(t+3.4,147,0.5,0.18);      /* heartbeat, low */
+  ping(t+3.9,147,0.5,0.14);
+  ping(t+4.6,147,0.5,0.18);
+  ping(t+5.1,147,0.5,0.14);
+  btn.textContent="♪ …listening…";
+  setTimeout(()=>{btn.textContent="▶ Play the sonar return";},6500);
+}
+
+/* ================= DICE ================= */
+let pendingCheck=null;
+function openCheck(chk){
+  pendingCheck=chk;
+  const c=run.char; let target,desc;
+  if(chk.panic){target=c.stress;desc="Roll the Panic Die (one d20). Roll <b>over</b> your Stress ("+c.stress+") to hold it together. A 1 always panics.";}
+  else{
+    const base=chk.stat?c.stats[chk.stat]:c.saves[chk.save];
+    let bonus=chk.bonus||0;
+    if(chk.bonusByClass)for(const k in chk.bonusByClass)if(classMatches(c.cls,k))bonus+=chk.bonusByClass[k];
+    target=base+bonus;
+    const adv=chk.adv&&chk.adv.some(k=>classMatches(c.cls,k));
+    chk._adv=adv;
+    desc="Roll two ten-sided dice (d100). Roll <b>under "+target+"</b> to succeed."+(bonus?" (includes +"+bonus+" bonus)":"")+(adv?" <b>Advantage</b>: roll twice, take the lower.":"")+" Doubles are critical.";
+  }
+  chk._target=target;
+  document.getElementById("mtitle").textContent=chk.label;
+  document.getElementById("mdesc").innerHTML=desc;
+  document.getElementById("rollout").textContent="";
+  document.getElementById("rollin").value="";
+  document.getElementById("modal").style.display="flex";
+}
+function resolveRoll(v){
+  const chk=pendingCheck; run.rolls++;
+  let ok,crit=false;
+  if(chk.panic){ok=v>run.char.stress&&v!==1;}
+  else{ok=v<chk._target;crit=(v%11===0);}
+  let msg="Rolled "+v+" — "+(ok?"SUCCESS":"FAILURE")+(crit?(ok?" · CRITICAL!":" · CRITICAL FAILURE!"):"");
+  if(!chk.panic&&!ok){run.char.stress=Math.min(20,run.char.stress+1);msg+=" · Stress +1";}
+  if(crit&&ok&&!chk.panic){run.char.stress=Math.max(2,run.char.stress-1);msg+=" · Stress −1";}
+  if(crit&&!ok&&!chk.panic){run.char.stress=Math.min(20,run.char.stress+1);msg+=" · Stress +1 more";}
+  document.getElementById("rollout").textContent=msg; bar(); saveRun();
+  setTimeout(()=>{document.getElementById("modal").style.display="none";go(ok?chk.success:chk.fail);},1400);
+}
+document.getElementById("rollapp").onclick=()=>{
+  let v=pendingCheck.panic?1+Math.floor(Math.random()*20):1+Math.floor(Math.random()*100);
+  if(pendingCheck._adv&&!pendingCheck.panic)v=Math.min(v,1+Math.floor(Math.random()*100));
+  resolveRoll(v);};
+document.getElementById("rollown").onclick=()=>{
+  const v=parseInt(document.getElementById("rollin").value,10);
+  const max=pendingCheck.panic?20:100;
+  if(!v||v<1||v>max){document.getElementById("rollout").textContent="Enter a roll from 1 to "+max+".";return;}
+  resolveRoll(v);};
+
+/* ================= PORT DOWNTIME ================= */
+const SHOP=[
+ ["Stimpak",300],["Medkit",800],["Patch kit",250],["Cutting torch",1200],
+ ["Sonar decoy",900],["Extra air bottles",600],["Armored hardsuit plating",2500],
+ ["Revolver (6)",1500],["Scanner",1800],["Tide-chart archive (Vesper Deep)",4000]];
+const UPGRADES=[["Reinforced hull",6000],["Improved sonar array",4500],["Medical bay",8000],["Cargo winch upgrade",3500]];
+function renderPort(fromRun){
+  /* Port acts on the vault in campaign/free mode; on the run copy in practice. */
+  const practice=fromRun&&run&&run.mode==="practice";
+  const c=practice?run.char:activeChar();
+  const ship=practice?run.ship:vault.ship;
+  bar(); const app=document.getElementById("app"); let h="";
+  h+="<h1>Port</h1><div class='sub'>"+(practice?"Practice port — spending here is rehearsal only, vault untouched.":"Downtime. Spend the payout before the next contract spends you.")+"</div>";
+  h+="<div class='sheet'>"+esc(sheetText(c,ship))+"</div>";
+  h+="<h2>Shore Leave &amp; Medical</h2>";
+  h+="<button class='choice' data-act='shore'>Shore leave — 2,000 cr<span class='tag'>Stress resets to 2; if Stress was 5+, lowest save +2 permanently</span></button>";
+  h+="<button class='choice' data-act='heal'>Medical care — 500 cr<span class='tag'>Restore Health to full</span></button>";
+  h+="<button class='choice' data-act='wound'>Wound treatment — 1,500 cr<span class='tag'>Heal 1 Wound</span></button>";
+  h+="<h2>Gear Shop</h2>";
+  SHOP.forEach((it,i)=>{h+="<button class='choice' data-shop='"+i+"'>"+esc(it[0])+" — "+fmt(it[1])+" cr"+(c.gear.includes(it[0])?"<span class='tag'>already carried</span>":"")+"</button>";});
+  h+="<h2>Shipyard — "+esc(ship.name)+"</h2>";
+  h+="<button class='choice' data-act='repair'>Repair 1 hull damage — 800 cr<span class='tag'>Current damage: "+ship.damage+"</span></button>";
+  UPGRADES.forEach((it,i)=>{h+="<button class='choice' data-up='"+i+"'>"+esc(it[0])+" — "+fmt(it[1])+" cr"+(ship.upgrades.includes(it[0])?"<span class='tag'>installed</span>":"")+"</button>";});
+  h+="<h2>Debt — "+fmt(ship.debt)+" cr owed</h2>";
+  h+="<button class='choice' data-debt='1000'>Pay 1,000 cr</button>";
+  h+="<button class='choice' data-debt='5000'>Pay 5,000 cr</button>";
+  h+="<button class='choice' data-debt='all'>Pay it all off</button>";
+  h+="<h2>Next Contract</h2>";
+  h+="<button class='choice' id='next'>← Module library — pick the next job</button>";
+  app.innerHTML=h;
+  function spend(n){if(c.credits<n){alert("Not enough credits. You have "+fmt(c.credits)+" cr.");return false;}c.credits-=n;return true;}
+  function done(){if(practice)saveRun();else saveVault();renderPort(fromRun);}
+  app.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.act;
+    if(a==="shore"){if(!spend(2000))return;if(c.stress>=5){const k=Object.keys(c.saves).sort((x,y)=>c.saves[x]-c.saves[y])[0];c.saves[k]+=2;alert("Shore leave done. Stress reset to 2, "+k+" +2 (now "+c.saves[k]+").");}else alert("Shore leave done. Stress reset to 2.");c.stress=2;}
+    if(a==="heal"){if(c.health>=c.maxHealth){alert("Already at full Health.");return;}if(!spend(500))return;c.health=c.maxHealth;}
+    if(a==="wound"){if(c.wounds<=0){alert("No wounds to treat.");return;}if(!spend(1500))return;c.wounds--;}
+    if(a==="repair"){if(ship.damage<=0){alert("No hull damage.");return;}if(!spend(800))return;ship.damage--;}
+    done();});
+  app.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{const it=SHOP[+b.dataset.shop];
+    if(c.gear.includes(it[0])){alert("Already carried.");return;}if(!spend(it[1]))return;c.gear.push(it[0]);done();});
+  app.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const it=UPGRADES[+b.dataset.up];
+    if(ship.upgrades.includes(it[0])){alert("Already installed.");return;}if(!spend(it[1]))return;ship.upgrades.push(it[0]);done();});
+  app.querySelectorAll("[data-debt]").forEach(b=>b.onclick=()=>{
+    let n=b.dataset.debt==="all"?ship.debt:Math.min(+b.dataset.debt,ship.debt);
+    if(n<=0){alert("No debt owed. Enjoy it.");return;}if(!spend(n))return;ship.debt-=n;done();});
+  document.getElementById("next").onclick=()=>{if(fromRun){run=null;saveRun();}renderLibrary();};
+  window.scrollTo(0,0);
+}
+
+/* ================= VAULT ================= */
+function renderVault(){
+  bar(); const app=document.getElementById("app"); let h="";
+  h+="<h1>Vault</h1><div class='sub'>Your crew and ship, carried between modules. Bring existing characters in; take them back out to the table.</div>";
+  h+="<h2>Characters</h2>";
+  vault.chars.forEach(c=>{
+    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+(c.dead?" (DEAD)":"")+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Wounds "+c.wounds+"/"+c.maxWounds+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr</span></button>";
+  });
+  h+="<button class='choice' id='newchar'>＋ Roll a new character</button>";
+  h+="<button class='choice' id='importchar'>⇩ Import an existing character (by hand)</button>";
+  h+="<button class='choice' id='delchar'>Delete selected character</button>";
+  h+="<h2>Ship</h2><div class='sheet'>"+esc(sheetText(activeChar(),vault.ship).split("\n").slice(-2).join("\n"))+"</div>";
+  h+="<button class='choice' id='editship'>Edit ship (name, type, upgrades, damage, debt)</button>";
+  h+="<h2>Export</h2>";
+  h+="<label>Copyable character + ship sheet (paste anywhere, take it back to the table):</label>";
+  h+="<textarea id='exporttext' readonly>"+esc(sheetText(activeChar(),vault.ship))+"</textarea>";
+  h+="<label>Save code — whole vault, one block. Paste it into any copy of the app to restore:</label>";
+  h+="<textarea id='exportcode' readonly>"+esc(encodeVault())+"</textarea>";
+  h+="<h2>Import by Code</h2>";
+  h+="<label>Paste a save code (replaces the current vault):</label>";
+  h+="<textarea id='importcode'></textarea>";
+  h+="<button class='choice' id='doimport'>Import save code</button>";
+  h+="<button class='choice' id='back'>← Library</button>";
+  app.innerHTML=h;
+  app.querySelectorAll("[data-char]").forEach(b=>b.onclick=()=>{vault.activeId=b.dataset.char;saveVault();renderVault();});
+  document.getElementById("newchar").onclick=renderCreate;
+  document.getElementById("importchar").onclick=renderImport;
+  document.getElementById("editship").onclick=renderShip;
+  document.getElementById("back").onclick=renderLibrary;
+  document.getElementById("delchar").onclick=()=>{
+    if(vault.chars.length<=1){alert("Keep at least one character.");return;}
+    if(!confirm("Delete "+activeChar().name+" from the vault?"))return;
+    vault.chars=vault.chars.filter(c=>c.id!==vault.activeId);vault.activeId=vault.chars[0].id;saveVault();renderVault();};
+  document.getElementById("doimport").onclick=()=>{
+    try{const v=decodeVault(document.getElementById("importcode").value.trim());
+      if(!v.chars||!v.chars.length||!v.ship)throw new Error("bad");
+      if(!confirm("Replace the current vault with the imported one?"))return;
+      vault=v;saveVault();alert("Vault imported.");renderVault();
+    }catch(e){alert("That code didn't read. Check the whole block was pasted.");}};
+  window.scrollTo(0,0);
+}
+function encodeVault(){return btoa(unescape(encodeURIComponent(JSON.stringify(vault))));}
+function decodeVault(s){return JSON.parse(decodeURIComponent(escape(atob(s))));}
+function renderCreate(){
+  bar(); const app=document.getElementById("app"); let h="";
+  h+="<h1>New Character</h1><div class='sub'>Pick a role. Attributes roll 2d10+25, saves 2d10+10, then role mods apply. Reroll freely.</div>";
+  for(const role in ROLES){const r=ROLES[role];
+    h+="<button class='card"+(createRole===role?" sel":"")+"' data-role='"+role+"'><b>"+role+"</b> — "+r.desc+"<span class='meta'>"+r.mods+" · Skills: "+r.skills.join(", ")+"</span></button>";}
+  h+="<div class='sheet'>"+esc(sheetText(Object.assign({},createChar,{name:createChar.name||"(unnamed)"}),vault.ship))+"</div>";
+  h+="<button class='choice' id='reroll'>🎲 Reroll stats</button>";
+  h+="<label>Name:</label><input id='namein' maxlength='30' value='"+esc(createChar.name||"")+"'>";
+  h+="<button class='choice' id='savechar'>Add to vault</button>";
+  h+="<button class='choice' id='back'>← Vault</button>";
+  app.innerHTML=h;
+  app.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{createRole=b.dataset.role;
+    const n=document.getElementById("namein").value;createChar=rollChar(createRole);createChar.name=n;renderCreate();});
+  document.getElementById("reroll").onclick=()=>{const n=document.getElementById("namein").value;
+    createChar=rollChar(createRole);createChar.name=n;renderCreate();};
+  document.getElementById("savechar").onclick=()=>{
+    createChar.name=document.getElementById("namein").value.trim()||"Unnamed";
+    vault.chars.push(createChar);vault.activeId=createChar.id;saveVault();
+    createChar=rollChar(createRole);renderVault();};
+  document.getElementById("back").onclick=renderVault;
+  window.scrollTo(0,0);
+}
+function num(id,def){const v=parseInt(document.getElementById(id).value,10);return isNaN(v)?def:v;}
+function renderImport(){
+  bar(); const app=document.getElementById("app");
+  app.innerHTML="<h1>Import Character</h1><div class='sub'>Type in an existing character exactly as they stand — scars, credits, gear and all. Role/class is free text: your table's word for it.</div>"+
+  "<label>Name</label><input id='i_name' maxlength='30'>"+
+  "<label>Role / class (free text)</label><input id='i_cls' maxlength='30' placeholder='e.g. Marine, Diver, Teamster…'>"+
+  "<div class='row'><div><label>STR</label><input id='i_STR' type='number' value='40'></div><div><label>SPD</label><input id='i_SPD' type='number' value='40'></div><div><label>INT</label><input id='i_INT' type='number' value='40'></div><div><label>COM</label><input id='i_COM' type='number' value='40'></div></div>"+
+  "<div class='row'><div><label>Sanity</label><input id='i_Sanity' type='number' value='30'></div><div><label>Fear</label><input id='i_Fear' type='number' value='30'></div><div><label>Body</label><input id='i_Body' type='number' value='30'></div></div>"+
+  "<div class='row'><div><label>Health</label><input id='i_health' type='number' value='15'></div><div><label>Max Health</label><input id='i_maxHealth' type='number' value='15'></div><div><label>Wounds</label><input id='i_wounds' type='number' value='0'></div><div><label>Max Wounds</label><input id='i_maxWounds' type='number' value='2'></div></div>"+
+  "<div class='row'><div><label>Stress</label><input id='i_stress' type='number' value='2'></div><div><label>Credits</label><input id='i_credits' type='number' value='1000'></div><div><label>Reputation</label><input id='i_rep' type='number' value='0'></div></div>"+
+  "<label>Skills (comma separated)</label><input id='i_skills' placeholder='Jury-Rigging, Zero-G'>"+
+  "<label>Gear (comma separated)</label><input id='i_gear' placeholder='vaccsuit, toolset, radio'>"+
+  "<div style='height:12px'></div><button class='choice' id='saveimport'>Add imported character to vault</button>"+
+  "<button class='choice' id='back'>← Vault</button>";
+  document.getElementById("saveimport").onclick=()=>{
+    const c={id:uid(),name:document.getElementById("i_name").value.trim()||"Unnamed",
+      cls:document.getElementById("i_cls").value.trim()||"Crew",dead:false,
+      stats:{STR:num("i_STR",40),SPD:num("i_SPD",40),INT:num("i_INT",40),COM:num("i_COM",40)},
+      saves:{Sanity:num("i_Sanity",30),Fear:num("i_Fear",30),Body:num("i_Body",30)},
+      health:num("i_health",15),maxHealth:num("i_maxHealth",15),wounds:num("i_wounds",0),maxWounds:num("i_maxWounds",2),
+      stress:num("i_stress",2),credits:num("i_credits",0),rep:num("i_rep",0),
+      skills:document.getElementById("i_skills").value.split(",").map(s=>s.trim()).filter(Boolean),
+      gear:document.getElementById("i_gear").value.split(",").map(s=>s.trim()).filter(Boolean)};
+    vault.chars.push(c);vault.activeId=c.id;saveVault();renderVault();};
+  document.getElementById("back").onclick=renderVault;
+  window.scrollTo(0,0);
+}
+function renderShip(){
+  bar(); const s=vault.ship; const app=document.getElementById("app");
+  app.innerHTML="<h1>Edit Ship</h1><div class='sub'>Bring your existing ship along — name, damage, upgrades, and the debt that keeps you working.</div>"+
+  "<label>Ship name</label><input id='s_name' value='"+esc(s.name)+"'>"+
+  "<label>Type</label><input id='s_type' value='"+esc(s.type)+"'>"+
+  "<label>Upgrades (comma separated)</label><input id='s_up' value='"+esc(s.upgrades.join(", "))+"'>"+
+  "<div class='row'><div><label>Hull damage</label><input id='s_damage' type='number' value='"+s.damage+"'></div>"+
+  "<div><label>Debt (credits)</label><input id='s_debt' type='number' value='"+s.debt+"'></div></div>"+
+  "<div style='height:12px'></div><button class='choice' id='saveship'>Save ship</button>"+
+  "<button class='choice' id='back'>← Vault</button>";
+  document.getElementById("saveship").onclick=()=>{
+    vault.ship={name:document.getElementById("s_name").value.trim()||"Unnamed Ship",
+      type:document.getElementById("s_type").value.trim()||"Ship",
+      upgrades:document.getElementById("s_up").value.split(",").map(x=>x.trim()).filter(Boolean),
+      damage:num("s_damage",0),debt:num("s_debt",0)};
+    saveVault();renderVault();};
+  document.getElementById("back").onclick=renderVault;
+  window.scrollTo(0,0);
+}
+
+/* ================= BOOT ================= */
+saveVault();
+renderLibrary();
+</script>
+</body>
+</html>
