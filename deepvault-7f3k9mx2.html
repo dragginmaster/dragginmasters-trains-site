@@ -1021,10 +1021,14 @@ const VKEY="deepvault-vault-v1", RKEY="deepvault-run-v1";
 let vault=loadJSON(VKEY)||defaultVault(); vault.ship=normalizeShip(vault.ship);
 let run=loadJSON(RKEY);
 let screen="library", pendingModule=null, pendingMode="campaign", pendingCapChoice=null, createRole="Diver", createChar=rollChar("Diver");
+let vaultTab="living", fallenId=null;
 function loadJSON(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function saveVault(){localStorage.setItem(VKEY,JSON.stringify(vault));}
 function saveRun(){if(run)localStorage.setItem(RKEY,JSON.stringify(run));else localStorage.removeItem(RKEY);}
 function activeChar(){return vault.chars.find(c=>c.id===vault.activeId)||vault.chars[0];}
+function livingChars(){return vault.chars.filter(c=>!c.dead);}
+function fallenChars(){return vault.chars.filter(c=>c.dead);}
+function fixActive(){const a=activeChar();if((!a||a.dead)&&livingChars().length)vault.activeId=livingChars()[0].id;}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function fmt(n){return Number(n||0).toLocaleString("en-US");}
 function bar(){
@@ -1035,7 +1039,9 @@ function bar(){
   document.getElementById("bcredits").textContent=c?fmt(c.credits)+" cr":"—";
 }
 function sheetText(c,ship){
-  return c.name+" — "+c.cls+(c.dead?" (DEAD)":"")+"\n"+
+  return c.name+" — "+c.cls+(c.dead?" (DECEASED)":"")+"\n"+
+   (c.dead&&c.death?"Died: "+c.death.module+" — "+c.death.ending+"\n"+
+     "At death: "+fmt(c.death.creditsLost)+" cr · gear: "+((c.death.gearLost||[]).join(", ")||"none")+"\n":"")+
    "STR "+c.stats.STR+"  SPD "+c.stats.SPD+"  INT "+c.stats.INT+"  COM "+c.stats.COM+"\n"+
    "Sanity "+c.saves.Sanity+"  Fear "+c.saves.Fear+"  Body "+c.saves.Body+"\n"+
    "Health "+c.health+"/"+c.maxHealth+"  Wounds "+c.wounds+"/"+c.maxWounds+"  Stress "+c.stress+"\n"+
@@ -1068,7 +1074,7 @@ function renderLibrary(){
   h+="<h2>Crew &amp; Ship Vault</h2>";
   h+="<div class='sheet'>"+esc(sheetText(c,vault.ship))+"</div>";
   h+="<button class='choice' id='govault'>Manage vault — characters, import, export</button>";
-  h+="<button class='choice' id='goport'>Port downtime — shore leave, gear, shipyard, debt</button>";
+  h+="<button class='choice' id='goport'>Port downtime"+(c&&c.dead?" — pick a living character first":" — shore leave, gear, shipyard, debt")+"</button>";
   app.innerHTML=h;
   const rs=document.getElementById("resume"); if(rs)rs.onclick=()=>{renderScene();};
   app.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{pendingModule=MODULES.find(m=>m.id===b.dataset.mod);pendingCapChoice=null;renderStart();});
@@ -1081,8 +1087,14 @@ function renderStart(){
   h+="<h1>"+esc(m.title)+"</h1><div class='sub'>"+esc(m.hook)+"</div>";
   h+="<p class='small'>"+m.length+" · "+esc(m.crew)+" · Payout <b style='color:#7fd4c1'>"+m.payoutRange+"</b> · "+m.endings+" endings. Every ending pays exact credits.</p>";
   h+="<h2>Who's going?</h2>";
-  vault.chars.forEach(c=>{
-    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'"+(c.dead?" disabled style='opacity:.5'":"")+"><b>"+esc(c.name)+"</b> — "+esc(c.cls)+(c.dead?" (DEAD)":"")+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)</span></button>";
+  fixActive();
+  if(!livingChars().length){
+    h+="<p class='warn'>No living character in the vault — the fallen rest in the vault's Fallen tab and can't run contracts. Hire somebody on:</p>";
+    h+="<button class='choice' id='startcreate'>＋ Roll a new character</button>";
+    h+="<button class='choice' id='startimport'>⇩ Import a character</button>";
+  }
+  livingChars().forEach(c=>{
+    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)</span></button>";
   });
   if(m.requires){
     h+="<h2>Ship Gear</h2>";
@@ -1106,6 +1118,8 @@ function renderStart(){
   h+="<button class='choice' id='back'>← Library</button>";
   app.innerHTML=h;
   app.querySelectorAll("[data-char]").forEach(b=>b.onclick=()=>{vault.activeId=b.dataset.char;saveVault();renderStart();});
+  const sc2=document.getElementById("startcreate"); if(sc2)sc2.onclick=renderCreate;
+  const si2=document.getElementById("startimport"); if(si2)si2.onclick=renderImport;
   document.getElementById("modecamp").onclick=()=>{pendingMode="campaign";renderStart();};
   document.getElementById("modeprac").onclick=()=>{pendingMode="practice";renderStart();};
   document.getElementById("back").onclick=renderLibrary;
@@ -1161,17 +1175,32 @@ function payoutBreakdown(p){
   return {gross:gross,upfront:upfront,rental:rental,net:gross-upfront-rental};
 }
 function payoutCredits(p){return payoutBreakdown(p).net;}
+function isDeathEnding(sc){
+  const m=curModule();
+  return run.scene===m.deathScene||!!run.char.dead||run.char.health<=0;
+}
 function commitEnding(sc){
   run.committed=true;
   const p=sc.payout||{credits:0,note:""};
+  const death=isDeathEnding(sc);
   const eff=Object.assign({},p,{credits:payoutCredits(p)});
   if(run.flags.loaner_tracker)eff.rep=(eff.rep||0)-1; /* Combine salvage claim */
   applyEffects(eff);
-  if(run.char.health<=0)run.char.dead=true;
+  if(death){
+    /* Death economics (exact): payout 0, personal credits and carried gear
+       are lost with the character (0 cr recovered), ship and debt persist
+       unchanged. Campaign zeroes the vault record into a memorial; practice
+       keeps the run copy intact for the labeled port rehearsal. */
+    const c=run.char; c.dead=true; c.health=0; c.wounds=c.maxWounds;
+    c.death={module:curModule().title,ending:sc.ending||sc.title,
+             creditsLost:c.credits,gearLost:c.gear.slice()};
+    if(run.mode==="campaign"){c.credits=0;c.gear=[];}
+  }
   if(run.mode==="campaign"){
     const i=vault.chars.findIndex(c=>c.id===run.charId);
     if(i>=0)vault.chars[i]=JSON.parse(JSON.stringify(run.char));
     vault.ship=JSON.parse(JSON.stringify(run.ship));
+    fixActive(); /* the fallen move to the Fallen tab; a living hire takes the active slot */
     saveVault();
   }
 }
@@ -1196,26 +1225,57 @@ function renderScene(){
   choices.forEach((c,i)=>{h+="<button class='choice' data-i='"+i+"'>"+fill(c.label)+(c.tag?"<span class='tag'>"+esc(c.tag)+"</span>":"")+"</button>";});
   if(sc.ending){
     const p=sc.payout||{credits:0,note:""};
+    const death=isDeathEnding(sc);
     h+="<div class='ending'><h2>"+esc(sc.ending)+"</h2>";
-    h+="<table class='pay'>";
-    const bd=payoutBreakdown(p);
-    h+="<tr><td>Gross payout</td><td>"+fmt(bd.gross)+" cr</td></tr>";
-    if(bd.upfront)h+="<tr><td>Upfront already banked</td><td>−"+fmt(bd.upfront)+" cr</td></tr>";
-    if(bd.rental)h+="<tr><td>Submersible rental ("+run.rentPct+"%)</td><td>−"+fmt(bd.rental)+" cr</td></tr>";
-    h+="<tr><td><b>Net credits paid</b></td><td><b>"+fmt(bd.net)+" cr</b></td></tr>";
-    if(run.flags.loaner_tracker)h+="<tr><td>Loaner strings</td><td>Tracker logged the dive; salvage claim: Reputation −1</td></tr>";
-    if(p.gearAdd&&p.gearAdd.length)h+="<tr><td>Gear gained</td><td>"+esc(p.gearAdd.join(", "))+"</td></tr>";
-    if(p.gearRemove&&p.gearRemove.length)h+="<tr><td>Gear lost</td><td>"+esc(p.gearRemove.join(", "))+"</td></tr>";
-    const repTotal=(p.rep||0)+(run.flags.loaner_tracker?-1:0);
-    if(repTotal)h+="<tr><td>Reputation</td><td>"+(repTotal>0?"+":"")+repTotal+"</td></tr>";
-    if(p.debt)h+="<tr><td>Debt change</td><td>+"+fmt(p.debt)+" cr</td></tr>";
-    if(p.shipDamage)h+="<tr><td>Ship damage</td><td>+"+p.shipDamage+"</td></tr>";
-    h+="<tr><td>Health / Wounds / Stress</td><td>"+run.char.health+" / "+run.char.wounds+" / "+run.char.stress+"</td></tr>";
-    h+="</table>";
-    if(p.note)h+="<p class='small'>"+esc(p.note)+"</p>";
-    h+="<p class='small'>"+esc(run.char.name)+" the "+esc(run.char.cls)+" · "+run.rolls+" dice rolls · "+run.path.length+" scenes · "+(run.mode==="campaign"?"Campaign — applied to your vault.":"Practice — vault untouched.")+"</p></div>";
-    h+="<button class='choice' id='toport'>⚓ Port downtime — spend the payout</button>";
-    h+="<button class='choice' id='tolib'>← Module library</button>";
+    if(death){
+      const d=run.char.death||{creditsLost:run.char.credits,gearLost:run.char.gear.slice()};
+      h+="<p><b>"+esc(run.char.name)+" is dead.</b> "+esc(sc.title)+" — "+esc(m.title)+".</p>";
+      h+="<table class='pay'>";
+      h+="<tr><td>Ending payout</td><td>0 cr</td></tr>";
+      if(run.capChoice==="rent")h+="<tr><td>Gear rental ("+run.rentPct+"% of 0 cr)</td><td>0 cr</td></tr>";
+      if(run.flags.loaner_tracker)h+="<tr><td>Loaner strings</td><td>Tracker logged the job; salvage claim: Reputation −1 on the record</td></tr>";
+      h+="<tr><td>Personal credits lost</td><td>"+fmt(d.creditsLost)+" cr — 0 cr recovered</td></tr>";
+      h+="<tr><td>Gear lost with "+esc(run.char.name)+"</td><td>"+esc(d.gearLost.length?d.gearLost.join(", "):"none")+"</td></tr>";
+      h+="<tr><td>Ship</td><td>"+esc(run.ship.name)+" persists · debt unchanged at "+fmt(run.ship.debt)+" cr</td></tr>";
+      h+="<tr><td>Final Health / Wounds / Stress</td><td>0 / "+run.char.wounds+" / "+run.char.stress+"</td></tr>";
+      h+="</table>";
+      if(p.note)h+="<p class='small'>"+esc(p.note)+"</p>";
+      if(run.mode==="campaign"){
+        h+="<p class='small'>Campaign: "+esc(run.char.name)+" is marked DECEASED in the vault — kept as a memorial record, the export shows the death, and they cannot run modules or use the port. The ship, its capabilities and tenders, and its debt pass to whoever hires on next; a new hire starts with their own credits and gear.</p>";
+      }else{
+        h+="<p class='small'>Practice: the vault is untouched — "+esc(run.char.name)+" is alive in the vault with credits and gear intact. The losses above are what campaign mode would have taken.</p>";
+      }
+      h+="<p class='small'>"+esc(run.char.name)+" the "+esc(run.char.cls)+" · "+run.rolls+" dice rolls · "+run.path.length+" scenes · "+(run.mode==="campaign"?"Campaign — death applied to your vault.":"Practice — vault untouched.")+"</p></div>";
+      if(run.mode==="campaign"){
+        h+="<button class='choice' id='newhire'>＋ Roll a new character — a new hire joins "+esc(run.ship.name)+"</button>";
+        h+="<button class='choice' id='importhire'>⇩ Import a character — a new hire joins "+esc(run.ship.name)+"</button>";
+        h+="<button class='choice' id='tovault'>View vault — memorial record &amp; export</button>";
+      }else{
+        h+="<button class='choice' id='retry'>↻ Retry "+esc(m.title)+" (practice)</button>";
+        h+="<button class='choice' id='toport'>⚓ Practice port rehearsal — spending is pretend</button>";
+      }
+      h+="<button class='choice' id='tolib'>← Module library</button>";
+    }else{
+      h+="<table class='pay'>";
+      const bd=payoutBreakdown(p);
+      h+="<tr><td>Gross payout</td><td>"+fmt(bd.gross)+" cr</td></tr>";
+      if(bd.upfront)h+="<tr><td>Upfront already banked</td><td>−"+fmt(bd.upfront)+" cr</td></tr>";
+      if(bd.rental)h+="<tr><td>Submersible rental ("+run.rentPct+"%)</td><td>−"+fmt(bd.rental)+" cr</td></tr>";
+      h+="<tr><td><b>Net credits paid</b></td><td><b>"+fmt(bd.net)+" cr</b></td></tr>";
+      if(run.flags.loaner_tracker)h+="<tr><td>Loaner strings</td><td>Tracker logged the dive; salvage claim: Reputation −1</td></tr>";
+      if(p.gearAdd&&p.gearAdd.length)h+="<tr><td>Gear gained</td><td>"+esc(p.gearAdd.join(", "))+"</td></tr>";
+      if(p.gearRemove&&p.gearRemove.length)h+="<tr><td>Gear lost</td><td>"+esc(p.gearRemove.join(", "))+"</td></tr>";
+      const repTotal=(p.rep||0)+(run.flags.loaner_tracker?-1:0);
+      if(repTotal)h+="<tr><td>Reputation</td><td>"+(repTotal>0?"+":"")+repTotal+"</td></tr>";
+      if(p.debt)h+="<tr><td>Debt change</td><td>+"+fmt(p.debt)+" cr</td></tr>";
+      if(p.shipDamage)h+="<tr><td>Ship damage</td><td>+"+p.shipDamage+"</td></tr>";
+      h+="<tr><td>Health / Wounds / Stress</td><td>"+run.char.health+" / "+run.char.wounds+" / "+run.char.stress+"</td></tr>";
+      h+="</table>";
+      if(p.note)h+="<p class='small'>"+esc(p.note)+"</p>";
+      h+="<p class='small'>"+esc(run.char.name)+" the "+esc(run.char.cls)+" · "+run.rolls+" dice rolls · "+run.path.length+" scenes · "+(run.mode==="campaign"?"Campaign — applied to your vault.":"Practice — vault untouched.")+"</p></div>";
+      h+="<button class='choice' id='toport'>⚓ Port downtime — spend the payout</button>";
+      h+="<button class='choice' id='tolib'>← Module library</button>";
+    }
   }else{
     h+="<button class='choice' id='quit'>Save &amp; quit to library</button>";
   }
@@ -1230,6 +1290,19 @@ function renderScene(){
   });
   const tp=document.getElementById("toport"); if(tp)tp.onclick=()=>renderPort(true);
   const tl=document.getElementById("tolib"); if(tl)tl.onclick=()=>{run=null;saveRun();renderLibrary();};
+  const nh=document.getElementById("newhire"); if(nh)nh.onclick=()=>{run=null;saveRun();renderCreate();};
+  const ih=document.getElementById("importhire"); if(ih)ih.onclick=()=>{run=null;saveRun();renderImport();};
+  const tv=document.getElementById("tovault"); if(tv)tv.onclick=()=>{run=null;saveRun();vaultTab="fallen";renderVault();};
+  const rt=document.getElementById("retry"); if(rt)rt.onclick=()=>{
+    const vc=vault.chars.find(c=>c.id===run.charId);
+    if(!vc||vc.dead){run=null;saveRun();renderLibrary();return;}
+    const capChoice=run.capChoice,rentPct=run.rentPct;
+    run={moduleId:m.id,charId:vc.id,mode:"practice",scene:m.start,flags:{},path:[],applied:{},rolls:0,
+         capChoice:capChoice,rentPct:rentPct,
+         char:JSON.parse(JSON.stringify(vc)),ship:JSON.parse(JSON.stringify(vault.ship)),committed:false};
+    if(capChoice==="loaner")run.flags.loaner_tracker=true;
+    if(capChoice==="rent")run.flags.rented_gear=true;
+    saveRun(); go(m.start);};
   const q=document.getElementById("quit"); if(q)q.onclick=renderLibrary;
 }
 function playClip(btn,src){
@@ -1309,13 +1382,35 @@ const SHOP=[
  ["Sonar decoy",900],["Extra air bottles",600],["Armored hardsuit plating",2500],
  ["Revolver (6)",1500],["Scanner",1800],["Tide-chart archive (Vesper Deep)",4000]];
 const UPGRADES=[["Reinforced hull",6000],["Improved sonar array",4500],["Medical bay",8000],["Cargo winch upgrade",3500]];
+function renderPortBlocked(deadChar){
+  bar(); const app=document.getElementById("app"); let h="";
+  h+="<h1>Port</h1><div class='sub'>No living character selected.</div>";
+  if(deadChar)h+="<p class='warn'>"+esc(deadChar.name)+" is deceased. The dead don't take shore leave, buy gear, or pay down debt. Pick a living character below, or hire one on — "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr) is waiting.</p>";
+  else h+="<p class='warn'>There's no character in the vault to spend anything. Roll or import one first.</p>";
+  vault.chars.filter(c=>!c.dead).forEach(c=>{
+    h+="<button class='card' data-living='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr — take them to port</span></button>";
+  });
+  h+="<button class='choice' id='pbcreate'>＋ Roll a new character</button>";
+  h+="<button class='choice' id='pbimport'>⇩ Import a character</button>";
+  h+="<button class='choice' id='pbvault'>View vault</button>";
+  h+="<button class='choice' id='pblib'>← Module library</button>";
+  app.innerHTML=h;
+  function clearRun(){if(run&&run.committed){run=null;saveRun();}}
+  app.querySelectorAll("[data-living]").forEach(b=>b.onclick=()=>{vault.activeId=b.dataset.living;saveVault();clearRun();renderPort(false);});
+  document.getElementById("pbcreate").onclick=()=>{clearRun();renderCreate();};
+  document.getElementById("pbimport").onclick=()=>{clearRun();renderImport();};
+  document.getElementById("pbvault").onclick=()=>{clearRun();renderVault();};
+  document.getElementById("pblib").onclick=()=>{clearRun();renderLibrary();};
+  window.scrollTo(0,0);
+}
 function renderPort(fromRun){
   /* Port acts on the vault in campaign/free mode; on the run copy in practice. */
   const practice=fromRun&&run&&run.mode==="practice";
+  if(!practice){const ac=activeChar();if(!ac||ac.dead){renderPortBlocked(ac);return;}}
   const c=practice?run.char:activeChar();
   const ship=practice?run.ship:vault.ship;
   bar(); const app=document.getElementById("app"); let h="";
-  h+="<h1>Port</h1><div class='sub'>"+(practice?"Practice port — spending here is rehearsal only, vault untouched.":"Downtime. Spend the payout before the next contract spends you.")+"</div>";
+  h+="<h1>Port</h1><div class='sub'>"+(practice?(run.char.dead?"Practice port rehearsal — "+esc(run.char.name)+" died in the practice run. Spending here is pretend; the vault is untouched and they're alive in it.":"Practice port — spending here is rehearsal only, vault untouched."):"Downtime. Spend the payout before the next contract spends you.")+"</div>";
   h+="<div class='sheet'>"+esc(sheetText(c,ship))+"</div>";
   h+="<h2>Shore Leave &amp; Medical</h2>";
   h+="<button class='choice' data-act='shore'>Shore leave — 2,000 cr<span class='tag'>Stress resets to 2; if Stress was 5+, lowest save +2 permanently</span></button>";
@@ -1367,42 +1462,82 @@ function renderPort(fromRun){
 /* ================= VAULT ================= */
 function renderVault(){
   bar(); const app=document.getElementById("app"); let h="";
+  const living=livingChars(), fallen=fallenChars();
+  if(vaultTab==="fallen"&&!fallen.length)vaultTab="living";
   h+="<h1>Vault</h1><div class='sub'>Your crew and ship, carried between modules. Bring existing characters in; take them back out to the table.</div>";
-  h+="<h2>Characters</h2>";
-  vault.chars.forEach(c=>{
-    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+(c.dead?" (DEAD)":"")+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Wounds "+c.wounds+"/"+c.maxWounds+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr</span></button>";
-  });
-  h+="<button class='choice' id='newchar'>＋ Roll a new character</button>";
-  h+="<button class='choice' id='importchar'>⇩ Import an existing character (by hand)</button>";
-  h+="<button class='choice' id='delchar'>Delete selected character</button>";
-  h+="<h2>Ship</h2><div class='sheet'>"+esc(sheetText(activeChar(),vault.ship).split("\n").slice(-4).join("\n"))+"</div>";
-  h+="<button class='choice' id='editship'>Edit ship (name, type, upgrades, capabilities, tenders, damage, debt)</button>";
-  h+="<h2>Export</h2>";
-  h+="<label>Copyable character + ship sheet (paste anywhere, take it back to the table):</label>";
-  h+="<textarea id='exporttext' readonly>"+esc(sheetText(activeChar(),vault.ship))+"</textarea>";
-  h+="<label>Save code — whole vault, one block. Paste it into any copy of the app to restore:</label>";
-  h+="<textarea id='exportcode' readonly>"+esc(encodeVault())+"</textarea>";
-  h+="<h2>Import by Code</h2>";
-  h+="<label>Paste a save code (replaces the current vault):</label>";
-  h+="<textarea id='importcode'></textarea>";
-  h+="<button class='choice' id='doimport'>Import save code</button>";
-  h+="<button class='choice' id='back'>← Library</button>";
-  app.innerHTML=h;
-  app.querySelectorAll("[data-char]").forEach(b=>b.onclick=()=>{vault.activeId=b.dataset.char;saveVault();renderVault();});
-  document.getElementById("newchar").onclick=renderCreate;
-  document.getElementById("importchar").onclick=renderImport;
-  document.getElementById("editship").onclick=renderShip;
+  h+="<div class='row'>";
+  h+="<button class='choice' id='tabliving'"+(vaultTab==="living"?" style='border-color:#7fd4c1'":"")+">Living ("+living.length+")</button>";
+  h+="<button class='choice' id='tabfallen'"+(vaultTab==="fallen"?" style='border-color:#7fd4c1'":"")+">Fallen ("+fallen.length+")</button>";
+  h+="</div>";
+  if(vaultTab==="fallen"){
+    h+="<h2>The Fallen</h2><p class='small'>Memorial records. They can't run contracts or use the port — but their sheets export, for the table and for the record.</p>";
+    if(!fallenId||!fallen.find(c=>c.id===fallenId))fallenId=fallen.length?fallen[0].id:null;
+    fallen.forEach(c=>{
+      h+="<button class='card"+(c.id===fallenId?" sel":"")+"' data-fallen='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+" (DECEASED)<span class='meta'>"+(c.death?esc(c.death.module)+" — "+esc(c.death.ending)+" · ":"")+"Final Stress "+c.stress+" · "+fmt(c.death?c.death.creditsLost:c.credits)+" cr lost</span></button>";
+    });
+    const fc=fallen.find(c=>c.id===fallenId);
+    if(fc){
+      h+="<h2>Memorial Record — "+esc(fc.name)+"</h2>";
+      h+="<div class='sheet'>"+esc(sheetText(fc,vault.ship))+"</div>";
+      h+="<label>Copyable memorial sheet:</label>";
+      h+="<textarea id='exporttext' readonly>"+esc(sheetText(fc,vault.ship))+"</textarea>";
+      h+="<label>Save code — whole vault, fallen included:</label>";
+      h+="<textarea id='exportcode' readonly>"+esc(encodeVault())+"</textarea>";
+      h+="<button class='choice' id='delfallen'>Delete this memorial record</button>";
+    }
+    h+="<button class='choice' id='back'>← Library</button>";
+    app.innerHTML=h;
+    app.querySelectorAll("[data-fallen]").forEach(b=>b.onclick=()=>{fallenId=b.dataset.fallen;renderVault();});
+    const df=document.getElementById("delfallen");
+    if(df)df.onclick=()=>{
+      if(vault.chars.length<=1){alert("Keep at least one character record.");return;}
+      const fc2=fallenChars().find(c=>c.id===fallenId);
+      if(!confirm("Delete "+fc2.name+"'s memorial record?"))return;
+      vault.chars=vault.chars.filter(c=>c.id!==fallenId);fallenId=null;fixActive();saveVault();renderVault();};
+  }else{
+    fixActive();
+    h+="<h2>Characters</h2>";
+    if(!living.length)h+="<p class='warn'>No living character. The fallen are in the Fallen tab. Hire somebody on:</p>";
+    living.forEach(c=>{
+      h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Wounds "+c.wounds+"/"+c.maxWounds+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr</span></button>";
+    });
+    h+="<button class='choice' id='newchar'>＋ Roll a new character</button>";
+    h+="<button class='choice' id='importchar'>⇩ Import an existing character (by hand)</button>";
+    if(living.length)h+="<button class='choice' id='delchar'>Delete selected character</button>";
+    h+="<h2>Ship</h2><div class='sheet'>"+esc(sheetText(activeChar(),vault.ship).split("\n").slice(-4).join("\n"))+"</div>";
+    h+="<button class='choice' id='editship'>Edit ship (name, type, upgrades, capabilities, tenders, damage, debt)</button>";
+    h+="<h2>Export</h2>";
+    h+="<label>Copyable character + ship sheet (paste anywhere, take it back to the table):</label>";
+    h+="<textarea id='exporttext' readonly>"+esc(sheetText(activeChar(),vault.ship))+"</textarea>";
+    h+="<label>Save code — whole vault, one block. Paste it into any copy of the app to restore:</label>";
+    h+="<textarea id='exportcode' readonly>"+esc(encodeVault())+"</textarea>";
+    h+="<h2>Import by Code</h2>";
+    h+="<label>Paste a save code (replaces the current vault):</label>";
+    h+="<textarea id='importcode'></textarea>";
+    h+="<button class='choice' id='doimport'>Import save code</button>";
+    h+="<button class='choice' id='back'>← Library</button>";
+    app.innerHTML=h;
+    app.querySelectorAll("[data-char]").forEach(b=>b.onclick=()=>{vault.activeId=b.dataset.char;saveVault();renderVault();});
+    document.getElementById("newchar").onclick=renderCreate;
+    document.getElementById("importchar").onclick=renderImport;
+    document.getElementById("editship").onclick=renderShip;
+    const dc=document.getElementById("delchar");
+    if(dc)dc.onclick=()=>{
+      if(vault.chars.length<=1){alert("Keep at least one character.");return;}
+      if(!confirm("Delete "+activeChar().name+" from the vault?"))return;
+      vault.chars=vault.chars.filter(c=>c.id!==vault.activeId);fixActive();
+      if(!livingChars().length&&vault.chars.length)vault.activeId=vault.chars[0].id;
+      saveVault();renderVault();};
+    document.getElementById("doimport").onclick=()=>{
+      try{const v=decodeVault(document.getElementById("importcode").value.trim());
+        if(!v.chars||!v.chars.length||!v.ship)throw new Error("bad");
+        if(!confirm("Replace the current vault with the imported one?"))return;
+        vault=v;vault.ship=normalizeShip(vault.ship);fixActive();saveVault();alert("Vault imported.");renderVault();
+      }catch(e){alert("That code didn't read. Check the whole block was pasted.");}};
+  }
+  document.getElementById("tabliving").onclick=()=>{vaultTab="living";renderVault();};
+  document.getElementById("tabfallen").onclick=()=>{vaultTab="fallen";renderVault();};
   document.getElementById("back").onclick=renderLibrary;
-  document.getElementById("delchar").onclick=()=>{
-    if(vault.chars.length<=1){alert("Keep at least one character.");return;}
-    if(!confirm("Delete "+activeChar().name+" from the vault?"))return;
-    vault.chars=vault.chars.filter(c=>c.id!==vault.activeId);vault.activeId=vault.chars[0].id;saveVault();renderVault();};
-  document.getElementById("doimport").onclick=()=>{
-    try{const v=decodeVault(document.getElementById("importcode").value.trim());
-      if(!v.chars||!v.chars.length||!v.ship)throw new Error("bad");
-      if(!confirm("Replace the current vault with the imported one?"))return;
-      vault=v;vault.ship=normalizeShip(vault.ship);saveVault();alert("Vault imported.");renderVault();
-    }catch(e){alert("That code didn't read. Check the whole block was pasted.");}};
   window.scrollTo(0,0);
 }
 function encodeVault(){return btoa(unescape(encodeURIComponent(JSON.stringify(vault))));}
@@ -1424,7 +1559,7 @@ function renderCreate(){
     createChar=rollChar(createRole);createChar.name=n;renderCreate();};
   document.getElementById("savechar").onclick=()=>{
     createChar.name=document.getElementById("namein").value.trim()||"Unnamed";
-    vault.chars.push(createChar);vault.activeId=createChar.id;saveVault();
+    vault.chars.push(createChar);vault.activeId=createChar.id;vaultTab="living";saveVault();
     createChar=rollChar(createRole);renderVault();};
   document.getElementById("back").onclick=renderVault;
   window.scrollTo(0,0);
@@ -1452,7 +1587,7 @@ function renderImport(){
       stress:num("i_stress",2),credits:num("i_credits",0),rep:num("i_rep",0),
       skills:document.getElementById("i_skills").value.split(",").map(s=>s.trim()).filter(Boolean),
       gear:document.getElementById("i_gear").value.split(",").map(s=>s.trim()).filter(Boolean)};
-    vault.chars.push(c);vault.activeId=c.id;saveVault();renderVault();};
+    vault.chars.push(c);vault.activeId=c.id;vaultTab="living";saveVault();renderVault();};
   document.getElementById("back").onclick=renderVault;
   window.scrollTo(0,0);
 }
@@ -1480,6 +1615,7 @@ function renderShip(){
 }
 
 /* ================= BOOT ================= */
+fixActive();
 saveVault();
 renderLibrary();
 </script>
