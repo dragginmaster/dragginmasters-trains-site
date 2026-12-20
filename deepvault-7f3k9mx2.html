@@ -1973,6 +1973,8 @@ fx_drowned_hub:{title:"The Village the River Keeps",text:[
   "The drowned village holds its shape under a skin of water: rooftops and chimney pots, a schoolhouse with its bell-cote empty, a mill with its wheel still turning in the current like it never got the news, a shrine on the highest ground with its candles long drowned. Thirty years gone, and the river has kept it the way a drawer keeps letters — everything in place, nothing readable without effort.",
   "The monastery tower stands beyond, close enough to hear the water moving inside it. But the village is between you and it, and villages, even drowned ones, have things to say.",
   {t:"Somewhere among the rooftops, if Mother Hallow is right, a girl with more courage than sense is doing exactly what you are doing, for free.",if:"widow_trust"},
+  {t:"Your eyes pick out what the water meant to hide: a fresh scrape on a chimney pot, a shutter mended with new cord. Someone lives here, and recently. Elves notice. It's a gift and occasionally a curse.",ifAncestry:"Elf"},
+  {t:"You read the drowned street the way your kin read a mine gallery — by the lean of walls and the set of stone. The schoolhouse side is sound. The mill side is settling and will not forgive weight. Halflings survive by knowing which floorboards complain; you know which whole streets do.",ifAncestry:"Halfling"},
   {sys:"Explore what you like, then tie up at the tower. The water is patient. It can afford to be."}],
   choices:[
     {label:"The schoolhouse",ifNot:"visited_school",to:"fx_drowned_school"},
@@ -2053,6 +2055,8 @@ fx_nave_hub:{title:"The Monastery, Room by Room",text:[
   {t:"The bell-keeper kneels in the flood where you left it, relieved and still, water moving around bronze knees. The silence where its clicking was feels earned.",if:"warden_yielded"},
   {t:"The bell-keeper stands bowed and motionless, its key stopped, a statue in black water. You do not look at it longer than you have to.",if:"warden_down"},
   {t:"Somewhere in the building, bronze shifts in floodwater, and a key clicks, and clicks again. You are exploring a house whose keeper has not agreed to your presence. Move like it.",ifNot:"warden_yielded"},
+  {t:"The monastery's stonework tells you its story without asking: good ashlar, honest mortar, a crack over the kitchen door that is old and a crack by the undercroft stair that is not. Dwarves don't guess about stone. The building will hold. The stair wants watching.",ifAncestry:"Dwarf"},
+  {t:"Humans built this place to be kept, and humans let it drown, and here you are — another human, come to keep a promise the last ones dropped. There's a sermon in that. You decline to preach it to yourself.",ifAncestry:"Human"},
   {sys:"The monastery is a hub. Rooms can be visited once each; the bell chamber waits when you are ready. The river: rising, a hand's breadth since you landed."}],
   choices:[
     {label:"The cloister",ifNot:"visited_cloister",to:"fx_cloister"},
@@ -2443,23 +2447,69 @@ const FCLASSES={
  "Cleric":{desc:"Faith, healing, and a voice the dead might listen to.",hitDie:8,ac:15,skills:["Medicine","Insight","Persuasion"],gear:["mace","shield","scale mail","holy symbol","healer's kit"],prime:"WIS"},
  "Wizard":{desc:"Lore, mechanisms, and the patience to read drowned records.",hitDie:6,ac:12,skills:["Investigation","Arcana","History"],gear:["quarterstaff","spellbook","component pouch","ink and parchment"],prime:"INT"}
 };
+/* Ancestries (Don, Dec 19 2026): generic archetypes, original flavor.
+   Bumps apply at creation on top of the rolled base abilities. The edge is
+   real advantage in the check engine, keyed to named skills/abilities —
+   the UI copy lists exactly what fires, nothing more. */
+const ANCESTRIES={
+ "Human":{bumps:{},choose:2,edgeSkills:["Persuasion"],edgeAbilities:[],
+   edge:"Advantage on Persuasion checks — people talk to their own kind first.",
+   flavor:"Short lives, long memories for a bargain. Humans show up everywhere and stay for the payout."},
+ "Elf":{bumps:{DEX:2,INT:1},edgeSkills:["Investigation","Insight"],edgeAbilities:[],
+   edge:"Advantage on Investigation and Insight checks — keen senses, keener reading of people.",
+   flavor:"Long-lived and patient, with eyes that catch the detail everyone else rowed past."},
+ "Dwarf":{bumps:{CON:2,STR:1},edgeSkills:["Athletics"],edgeAbilities:["CON"],
+   edge:"Advantage on Athletics and CON checks — endurance and hauling strength, stone-deep.",
+   flavor:"Built low and stubborn. A dwarf reads stonework the way you read a face, and outlasts both."},
+ "Halfling":{bumps:{DEX:2,CHA:1},edgeSkills:["Stealth","Sleight of Hand"],edgeAbilities:[],
+   edge:"Advantage on Stealth and Sleight of Hand checks — small, quiet, and easy to underestimate.",
+   flavor:"Three feet of good cheer and quiet feet. Nobody watches the halfling until the strongbox is open."}
+};
+function ancestryOf(c){return (c&&c.ancestry)||"Unspecified";}
+function ancestryBumpLine(name){
+  const a=ANCESTRIES[name]; if(!a)return "";
+  if(a.choose)return "+"+1+" to any two abilities (your choice)";
+  return Object.keys(a.bumps).map(k=>"+"+a.bumps[k]+" "+k).join(" · ");
+}
+function ancestryEdgeFor(c,chk){
+  const a=c&&ANCESTRIES[c.ancestry]; if(!a||!chk.d20)return null;
+  if(chk.skill&&a.edgeSkills.includes(chk.skill))return c.ancestry+" edge ("+chk.skill+")";
+  if(a.edgeAbilities.includes(chk.ability))return c.ancestry+" edge ("+chk.ability+" endurance)";
+  return null;
+}
 function abilityMod(score){return Math.floor((score-10)/2);}
 function rollAbility(){const r=[d6(),d6(),d6(),d6()].sort((a,b)=>b-a);return r[0]+r[1]+r[2];}
 function d6(){return 1+Math.floor(Math.random()*6);}
-function rollFantasyChar(cls){
+function applyAncestry(c,humanPicks){
+  /* Recompute derived numbers from the rolled base abilities + ancestry
+     bumps. Only used at creation, before the hero has a history. */
+  const a=ANCESTRIES[c.ancestry]||{bumps:{}};
+  const bumps={};
+  if(a.choose){(humanPicks||[]).slice(0,a.choose).forEach(k=>{bumps[k]=(bumps[k]||0)+1;});}
+  else for(const k in a.bumps)bumps[k]=a.bumps[k];
+  c.ancestryBumps=bumps;
+  const abilities={};
+  for(const k in c.baseAbilities)abilities[k]=Math.min(20,c.baseAbilities[k]+(bumps[k]||0));
+  c.abilities=abilities;
+  const fc=FCLASSES[c.cls];
+  const hp=Math.max(1,fc.hitDie+abilityMod(abilities.CON));
+  c.health=hp; c.maxHealth=hp;
+  c.ac=fc.ac+Math.max(0,abilityMod(abilities.DEX))-(c.cls==="Fighter"?1:0);
+  c.stats={STR:abilities.STR,SPD:abilities.DEX,INT:abilities.INT,COM:abilities.STR};
+  c.saves={Sanity:10+abilityMod(abilities.WIS),Fear:10+abilityMod(abilities.WIS),Body:10+abilityMod(abilities.CON)};
+  return c;
+}
+function rollFantasyChar(cls,ancestry,humanPicks){
   const c=FCLASSES[cls];
-  const abilities={STR:rollAbility(),DEX:rollAbility(),CON:rollAbility(),INT:rollAbility(),WIS:rollAbility(),CHA:rollAbility()};
+  const base={STR:rollAbility(),DEX:rollAbility(),CON:rollAbility(),INT:rollAbility(),WIS:rollAbility(),CHA:rollAbility()};
   /* swap best roll into prime ability so the archetype plays like itself */
-  const best=Math.max(...Object.values(abilities));
-  const holder=Object.keys(abilities).find(k=>abilities[k]===best);
-  abilities[holder]=abilities[c.prime]; abilities[c.prime]=best;
-  const hp=Math.max(1,c.hitDie+abilityMod(abilities.CON));
-  return {id:uid(),system:"fantasy",name:"",cls:cls,dead:false,level:1,xp:0,prof:2,
-    abilities:abilities,ac:c.ac+Math.max(0,abilityMod(abilities.DEX))-(cls==="Fighter"?1:0),
-    stats:{STR:abilities.STR,SPD:abilities.DEX,INT:abilities.INT,COM:abilities.STR},
-    saves:{Sanity:10+abilityMod(abilities.WIS),Fear:10+abilityMod(abilities.WIS),Body:10+abilityMod(abilities.CON)},
-    skills:c.skills.slice(),gear:c.gear.slice(),maxWounds:1,wounds:0,stress:2,
-    health:hp,maxHealth:hp,credits:50,rep:0};
+  const best=Math.max(...Object.values(base));
+  const holder=Object.keys(base).find(k=>base[k]===best);
+  base[holder]=base[c.prime]; base[c.prime]=best;
+  const hero={id:uid(),system:"fantasy",name:"",cls:cls,ancestry:ANCESTRIES[ancestry]?ancestry:"Human",
+    dead:false,level:1,xp:0,prof:2,baseAbilities:base,abilities:Object.assign({},base),
+    skills:c.skills.slice(),gear:c.gear.slice(),maxWounds:1,wounds:0,stress:2,credits:50,rep:0};
+  return applyAncestry(hero,humanPicks||["STR","CON"]);
 }
 const SYSTEMS={
  scifi:{id:"scifi",name:"Deep Vault",tag:"Sci-fi salvage & horror",currency:"cr",currencyName:"credits",
@@ -2534,13 +2584,16 @@ function defaultVault(){const c=rollChar("Salvage Tech");c.name="Bob";return{cha
 const VKEY="deepvault-vault-v1", RKEY="deepvault-run-v1";
 /* Multi-system store (v2): each system has its own vault. Legacy v1 vault
    ({chars,activeId,ship}) migrates into the sci-fi system untouched. */
-function defaultFantasyVault(){const c=rollFantasyChar("Fighter");c.name="Wren";
+function defaultFantasyVault(){const c=rollFantasyChar("Fighter","Human",["STR","CON"]);c.name="Wren";
   return {chars:[c],activeId:c.id,ship:{name:"The Lantern Company",type:"Adventuring company",upgrades:[],capabilities:[],damage:0,debt:100}};}
 function migrateStore(raw){
   if(raw&&raw.systems&&raw.systems.scifi&&raw.systems.fantasy){
     raw.system=SYSTEMS[raw.system]?raw.system:"scifi";
     raw.systems.scifi.ship=normalizeShip(raw.systems.scifi.ship);
     raw.systems.fantasy.ship=normalizeShip(raw.systems.fantasy.ship);
+    /* Heroes created before ancestries (Dec 19 2026) load as Unspecified —
+       no bumps invented after the fact, no edge, sheet says so plainly. */
+    (raw.systems.fantasy.chars||[]).forEach(c=>{if(!c.ancestry)c.ancestry="Unspecified";});
     return raw;
   }
   const scifi=(raw&&raw.chars)?raw:defaultVault();
@@ -2583,7 +2636,7 @@ function bar(){
   document.getElementById("labhealth").textContent=fantasy?"HP":"Health";
   document.getElementById("labstress").textContent=fantasy?"Level":"Stress";
   document.getElementById("labcredits").textContent=fantasy?"Gold":"Credits";
-  document.getElementById("bname").textContent=c?(c.name+" · "+c.cls):"—";
+  document.getElementById("bname").textContent=c?(c.name+" · "+(fantasy&&c.ancestry&&c.ancestry!=="Unspecified"?c.ancestry+" ":"")+c.cls):"—";
   document.getElementById("bhealth").textContent=c?(c.health+"/"+c.maxHealth):"—";
   document.getElementById("bstress").textContent=c?(fantasy?(c.level||1):c.stress):"—";
   document.getElementById("bcredits").textContent=c?fmt(c.credits)+" "+(fantasy?"gp":"cr"):"—";
@@ -2592,11 +2645,14 @@ function sheetText(c,ship){
   if(c&&c.system==="fantasy"){
     const a=c.abilities||{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10};
     const m=k=>{const v=abilityMod(a[k]);return (v>=0?"+":"")+v;};
-    return "Dragginmasters Adventure Ledger — Emberfall\n"+c.name+" — "+c.cls+" · Level "+(c.level||1)+(c.dead?" (DECEASED)":"")+"\n"+
+    const anc=ancestryOf(c), bumps=c.ancestryBumps||{}, base=c.baseAbilities||{};
+    const ab=k=>a[k]+(bumps[k]?" ("+base[k]+"+"+bumps[k]+" ancestry)":"");
+    return "Dragginmasters Adventure Ledger — Emberfall\n"+c.name+" — "+(anc!=="Unspecified"?anc+" ":"")+c.cls+" · Level "+(c.level||1)+(c.dead?" (DECEASED)":"")+"\n"+
+     "Ancestry: "+anc+(ANCESTRIES[anc]?" — "+ANCESTRIES[anc].edge:" (created before ancestries; no bumps, no edge)")+"\n"+
      (c.dead&&c.death?"Died: "+c.death.module+" — "+c.death.ending+"\n"+
        "At death: "+fmt(c.death.creditsLost)+" gp · gear: "+((c.death.gearLost||[]).join(", ")||"none")+"\n":"")+
-     "STR "+a.STR+" ("+m("STR")+")  DEX "+a.DEX+" ("+m("DEX")+")  CON "+a.CON+" ("+m("CON")+")\n"+
-     "INT "+a.INT+" ("+m("INT")+")  WIS "+a.WIS+" ("+m("WIS")+")  CHA "+a.CHA+" ("+m("CHA")+")\n"+
+     "STR "+ab("STR")+" ("+m("STR")+")  DEX "+ab("DEX")+" ("+m("DEX")+")  CON "+ab("CON")+" ("+m("CON")+")\n"+
+     "INT "+ab("INT")+" ("+m("INT")+")  WIS "+ab("WIS")+" ("+m("WIS")+")  CHA "+ab("CHA")+" ("+m("CHA")+")\n"+
      "HP "+c.health+"/"+c.maxHealth+"  AC "+(c.ac||10)+"  XP "+(c.xp||0)+"  Proficiency +"+(c.prof||2)+"\n"+
      "Gold "+fmt(c.credits)+" gp  Reputation "+(c.rep>0?"+":"")+c.rep+"\n"+
      "Skills: "+c.skills.join(", ")+"\nGear: "+c.gear.join(", ")+"\n"+
@@ -2662,7 +2718,7 @@ function renderStart(){
     h+="<button class='choice' id='startimport'>⇩ Import a character</button>";
   }
   livingChars().forEach(c=>{
-    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>"+(store.system==="fantasy"?("Level "+(c.level||1)+" · HP "+c.health+"/"+c.maxHealth+" · AC "+(c.ac||10)+" · "+fmt(c.credits)+" gp · Company: "+esc(vault.ship.name)+" (debt/favor "+fmt(vault.ship.debt)+" gp)"):("Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)"))+"</span></button>";
+    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc((store.system==="fantasy"&&c.ancestry&&c.ancestry!=="Unspecified"?c.ancestry+" ":"")+c.cls)+"<span class='meta'>"+(store.system==="fantasy"?("Level "+(c.level||1)+" · HP "+c.health+"/"+c.maxHealth+" · AC "+(c.ac||10)+" · "+fmt(c.credits)+" gp · Company: "+esc(vault.ship.name)+" (debt/favor "+fmt(vault.ship.debt)+" gp)"):("Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)"))+"</span></button>";
   });
   if(m.requires){
     h+="<h2>"+(store.system==="fantasy"?"Company Gear":"Ship Gear")+"</h2>";
@@ -2796,11 +2852,12 @@ function renderScene(){
     else if(p.if&&run.flags[p.if])h+="<p>"+fill(p.t)+"</p>";
     else if(p.ifNot&&!run.flags[p.ifNot])h+="<p>"+fill(p.t)+"</p>";
     else if(p.ifClass&&classMatches(run.char.cls,p.ifClass))h+="<p>"+fill(p.t)+"</p>";
+    else if(p.ifAncestry&&run.char.ancestry===p.ifAncestry)h+="<p>"+fill(p.t)+"</p>";
   });
   if(sc.audio==="sonar")h+="<button class='audiobtn' id='audiobtn'>▶ Play the sonar return</button>";
   else if(sc.audio==="bell")h+="<button class='audiobtn' id='audiobtn'>▶ Hear the drowned bell</button>";
   else if(sc.audio&&AUDIO[sc.audio])h+="<button class='audiobtn' id='audiobtn'>▶ Play the beacon</button>";
-  const choices=(sc.choices||[]).filter(c=>(!c.if||run.flags[c.if])&&(!c.ifNot||!run.flags[c.ifNot])&&(!c.ifClass||classMatches(run.char.cls,c.ifClass)));
+  const choices=(sc.choices||[]).filter(c=>(!c.if||run.flags[c.if])&&(!c.ifNot||!run.flags[c.ifNot])&&(!c.ifClass||classMatches(run.char.cls,c.ifClass))&&(!c.ifAncestry||run.char.ancestry===c.ifAncestry));
   choices.forEach((c,i)=>{h+="<button class='choice' data-i='"+i+"'>"+fill(c.label)+(c.tag?"<span class='tag'>"+esc(c.tag)+"</span>":"")+"</button>";});
   if(sc.ending){
     const p=sc.payout||{credits:0,note:""};
@@ -2946,8 +3003,10 @@ function openCheck(chk){
     let bonus=mod+(chk.skill&&c.skills.includes(chk.skill)?(c.prof||2):0);
     if(chk.bonusByClass)for(const k in chk.bonusByClass)if(classMatches(c.cls,k))bonus+=chk.bonusByClass[k];
     target=chk.dc; chk._bonus=bonus;
-    const adv=chk.adv&&chk.adv.some(k=>classMatches(c.cls,k)); chk._adv=adv;
-    desc="Roll a d20"+(bonus>=0?" + ":" − ")+Math.abs(bonus)+" ("+chk.ability+" "+(mod>=0?"+":"")+mod+(chk.skill&&c.skills.includes(chk.skill)?", "+chk.skill+" proficiency +"+(c.prof||2):"")+") — meet or beat <b>DC "+chk.dc+"</b>."+(adv?" <b>Advantage</b>: roll twice, take the higher.":"")+" A natural 20 always succeeds; a natural 1 always fails.";
+    const classAdv=chk.adv&&chk.adv.some(k=>classMatches(c.cls,k));
+    const ancAdv=ancestryEdgeFor(c,chk);
+    const adv=!!(classAdv||ancAdv); chk._adv=adv;
+    desc="Roll a d20"+(bonus>=0?" + ":" − ")+Math.abs(bonus)+" ("+chk.ability+" "+(mod>=0?"+":"")+mod+(chk.skill&&c.skills.includes(chk.skill)?", "+chk.skill+" proficiency +"+(c.prof||2):"")+") — meet or beat <b>DC "+chk.dc+"</b>."+(adv?" <b>Advantage</b>"+(ancAdv?" ("+ancAdv+")":"")+(classAdv&&ancAdv?" + class edge":"")+": roll twice, take the higher.":"")+" A natural 20 always succeeds; a natural 1 always fails.";
   }
   else if(chk.panic){target=c.stress;desc="Roll the Panic Die (one d20). Roll <b>over</b> your Stress ("+c.stress+") to hold it together. A 1 always panics.";}
   else{
@@ -3144,7 +3203,7 @@ function renderVault(){
     h+="<h2>The Fallen</h2><p class='small'>Memorial records. They can't run jobs or use "+curSys().downtime.toLowerCase()+" downtime — but their sheets export, for the table and for the record.</p>";
     if(!fallenId||!fallen.find(c=>c.id===fallenId))fallenId=fallen.length?fallen[0].id:null;
     fallen.forEach(c=>{
-      h+="<button class='card"+(c.id===fallenId?" sel":"")+"' data-fallen='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+" (DECEASED)<span class='meta'>"+(c.death?esc(c.death.module)+" — "+esc(c.death.ending)+" · ":"")+"Final Stress "+c.stress+" · "+fmt(c.death?c.death.creditsLost:c.credits)+" cr lost</span></button>";
+      h+="<button class='card"+(c.id===fallenId?" sel":"")+"' data-fallen='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc((store.system==="fantasy"&&c.ancestry&&c.ancestry!=="Unspecified"?c.ancestry+" ":"")+c.cls)+" (DECEASED)<span class='meta'>"+(c.death?esc(c.death.module)+" — "+esc(c.death.ending)+" · ":"")+"Final Stress "+c.stress+" · "+fmt(c.death?c.death.creditsLost:c.credits)+" cr lost</span></button>";
     });
     const fc=fallen.find(c=>c.id===fallenId);
     if(fc){
@@ -3170,7 +3229,7 @@ function renderVault(){
     h+="<h2>"+(store.system==="fantasy"?"Heroes":"Characters")+"</h2>";
     if(!living.length)h+="<p class='warn'>No living "+curSys().charNoun+". The fallen are in the Fallen tab. Hire somebody on:</p>";
     living.forEach(c=>{
-      h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>"+(store.system==="fantasy"?("Level "+(c.level||1)+" · HP "+c.health+"/"+c.maxHealth+" · AC "+(c.ac||10)+" · XP "+(c.xp||0)+" · "+fmt(c.credits)+" gp"):("Health "+c.health+"/"+c.maxHealth+" · Wounds "+c.wounds+"/"+c.maxWounds+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr"))+"</span></button>";
+      h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc((store.system==="fantasy"&&c.ancestry&&c.ancestry!=="Unspecified"?c.ancestry+" ":"")+c.cls)+"<span class='meta'>"+(store.system==="fantasy"?("Level "+(c.level||1)+" · HP "+c.health+"/"+c.maxHealth+" · AC "+(c.ac||10)+" · XP "+(c.xp||0)+" · "+fmt(c.credits)+" gp"):("Health "+c.health+"/"+c.maxHealth+" · Wounds "+c.wounds+"/"+c.maxWounds+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr"))+"</span></button>";
     });
     h+="<button class='choice' id='newchar'>＋ Roll a new "+curSys().charNoun+"</button>";
     h+="<button class='choice' id='importchar'>⇩ Import an existing "+curSys().charNoun+" (by hand)</button>";
@@ -3214,7 +3273,7 @@ function renderVault(){
 }
 function encodeVault(){store.systems[store.system]=vault;return btoa(unescape(encodeURIComponent(JSON.stringify(store))));}
 function decodeVault(s){return JSON.parse(decodeURIComponent(escape(atob(s))));}
-let createFClass="Fighter", createFChar=null;
+let createFClass="Fighter", createFAncestry="Human", createFHumanPicks=["STR","CON"], createFChar=null;
 function renderCreate(){
   if(store.system==="fantasy")return renderCreateFantasy();
   bar(); const app=document.getElementById("app"); let h="";
@@ -3240,8 +3299,18 @@ function renderCreate(){
 }
 function renderCreateFantasy(){
   bar(); const app=document.getElementById("app"); let h="";
-  if(!createFChar)createFChar=rollFantasyChar(createFClass);
-  h+="<h1>New Hero</h1><div class='sub'>Pick a class. Abilities roll 4d6 drop the lowest, best roll into the class's prime ability. HP from class hit die + CON modifier. Reroll freely.</div>";
+  if(!createFChar)createFChar=rollFantasyChar(createFClass,createFAncestry,createFHumanPicks);
+  h+="<h1>New Hero</h1><div class='sub'>Pick an ancestry and a class. Abilities roll 4d6 drop the lowest, best roll into the class's prime ability, then ancestry bumps apply on top. HP from class hit die + CON modifier. Reroll freely — switching ancestry keeps the same rolls so you can see exactly what the bumps do.</div>";
+  h+="<h2>Ancestry</h2>";
+  for(const name in ANCESTRIES){const a=ANCESTRIES[name];
+    h+="<button class='card"+(createFAncestry===name?" sel":"")+"' data-fanc='"+name+"'><b>"+name+"</b> — "+a.flavor+"<span class='meta'>"+ancestryBumpLine(name)+" · "+a.edge+"</span></button>";}
+  if(createFAncestry==="Human"){
+    h+="<p class='small'>Human versatility: pick any <b>two</b> abilities for +1 each ("+createFHumanPicks.length+" of 2 picked"+(createFHumanPicks.length?": "+createFHumanPicks.join(", "):"")+").</p><div class='row'>";
+    ["STR","DEX","CON","INT","WIS","CHA"].forEach(k=>{
+      h+="<button class='choice' data-hpick='"+k+"'"+(createFHumanPicks.includes(k)?" style='border-color:#7fd4c1;background:#16282e'":"")+">"+k+" +1</button>";});
+    h+="</div>";
+  }
+  h+="<h2>Class</h2>";
   for(const cls in FCLASSES){const r=FCLASSES[cls];
     h+="<button class='card"+(createFClass===cls?" sel":"")+"' data-fclass='"+cls+"'><b>"+cls+"</b> — "+r.desc+"<span class='meta'>Hit die d"+r.hitDie+" · Skills: "+r.skills.join(", ")+" · Gear: "+r.gear.join(", ")+"</span></button>";}
   h+="<div class='sheet'>"+esc(sheetText(Object.assign({},createFChar,{name:createFChar.name||"(unnamed)"}),vault.ship))+"</div>";
@@ -3250,14 +3319,23 @@ function renderCreateFantasy(){
   h+="<button class='choice' id='fsavechar'>Add to vault</button>";
   h+="<button class='choice' id='back'>← Vault</button>";
   app.innerHTML=h;
+  function keepName(){return document.getElementById("fnamein").value;}
+  app.querySelectorAll("[data-fanc]").forEach(b=>b.onclick=()=>{createFAncestry=b.dataset.fanc;
+    const n=keepName();createFChar.ancestry=createFAncestry;applyAncestry(createFChar,createFHumanPicks);createFChar.name=n;renderCreateFantasy();});
+  app.querySelectorAll("[data-hpick]").forEach(b=>b.onclick=()=>{const k=b.dataset.hpick;
+    if(createFHumanPicks.includes(k))createFHumanPicks=createFHumanPicks.filter(x=>x!==k);
+    else if(createFHumanPicks.length<2)createFHumanPicks.push(k);
+    else{alert("Two picks max — unpick one first.");return;}
+    const n=keepName();applyAncestry(createFChar,createFHumanPicks);createFChar.name=n;renderCreateFantasy();});
   app.querySelectorAll("[data-fclass]").forEach(b=>b.onclick=()=>{createFClass=b.dataset.fclass;
-    const n=document.getElementById("fnamein").value;createFChar=rollFantasyChar(createFClass);createFChar.name=n;renderCreateFantasy();});
-  document.getElementById("freroll").onclick=()=>{const n=document.getElementById("fnamein").value;
-    createFChar=rollFantasyChar(createFClass);createFChar.name=n;renderCreateFantasy();};
+    const n=keepName();createFChar=rollFantasyChar(createFClass,createFAncestry,createFHumanPicks);createFChar.name=n;renderCreateFantasy();});
+  document.getElementById("freroll").onclick=()=>{const n=keepName();
+    createFChar=rollFantasyChar(createFClass,createFAncestry,createFHumanPicks);createFChar.name=n;renderCreateFantasy();};
   document.getElementById("fsavechar").onclick=()=>{
+    if(createFAncestry==="Human"&&createFHumanPicks.length!==2){alert("Pick exactly two abilities for the Human +1s first.");return;}
     createFChar.name=document.getElementById("fnamein").value.trim()||"Unnamed";
     vault.chars.push(createFChar);vault.activeId=createFChar.id;vaultTab="living";saveVault();
-    createFChar=rollFantasyChar(createFClass);renderVault();};
+    createFChar=rollFantasyChar(createFClass,createFAncestry,createFHumanPicks);renderVault();};
   document.getElementById("back").onclick=renderVault;
   window.scrollTo(0,0);
 }
@@ -3294,6 +3372,7 @@ function renderImportFantasy(){
   app.innerHTML="<h1>Import Hero</h1><div class='sub'>Type in an existing hero exactly as they stand — level, XP, gold, gear and all. Class is free text: your table's word for it.</div>"+
   "<label>Name</label><input id='i_name' maxlength='30'>"+
   "<label>Class (free text)</label><input id='i_cls' maxlength='30' placeholder='e.g. Fighter, Rogue, Cleric, Wizard…'>"+
+  "<label>Ancestry (free text — Human, Elf, Dwarf, or Halfling gets that ancestry's edge; bumps are NOT added, type abilities exactly as they stand)</label><input id='i_ancestry' maxlength='30' list='ancestrylist' placeholder='e.g. Dwarf'><datalist id='ancestrylist'><option value='Human'><option value='Elf'><option value='Dwarf'><option value='Halfling'><option value='Unspecified'></datalist>"+
   "<div class='row'><div><label>STR</label><input id='i_STR' type='number' value='14'></div><div><label>DEX</label><input id='i_DEX' type='number' value='12'></div><div><label>CON</label><input id='i_CON' type='number' value='13'></div></div>"+
   "<div class='row'><div><label>INT</label><input id='i_INT' type='number' value='11'></div><div><label>WIS</label><input id='i_WIS' type='number' value='12'></div><div><label>CHA</label><input id='i_CHA' type='number' value='10'></div></div>"+
   "<div class='row'><div><label>HP</label><input id='i_health' type='number' value='12'></div><div><label>Max HP</label><input id='i_maxHealth' type='number' value='12'></div><div><label>AC</label><input id='i_ac' type='number' value='15'></div></div>"+
@@ -3307,6 +3386,7 @@ function renderImportFantasy(){
     const abilities={STR:num("i_STR",10),DEX:num("i_DEX",10),CON:num("i_CON",10),INT:num("i_INT",10),WIS:num("i_WIS",10),CHA:num("i_CHA",10)};
     const c={id:uid(),system:"fantasy",name:document.getElementById("i_name").value.trim()||"Unnamed",
       cls:document.getElementById("i_cls").value.trim()||"Adventurer",dead:false,
+      ancestry:(function(v){const hit=Object.keys(ANCESTRIES).find(k=>k.toLowerCase()===v.toLowerCase());return hit||v||"Unspecified";})(document.getElementById("i_ancestry").value.trim()),ancestryBumps:{},
       abilities:abilities,ac:num("i_ac",10),level:num("i_level",1),xp:num("i_xp",0),prof:num("i_prof",2),
       stats:{STR:abilities.STR,SPD:abilities.DEX,INT:abilities.INT,COM:abilities.STR},
       saves:{Sanity:10+abilityMod(abilities.WIS),Fear:10+abilityMod(abilities.WIS),Body:10+abilityMod(abilities.CON)},
