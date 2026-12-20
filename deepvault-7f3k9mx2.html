@@ -46,10 +46,10 @@
 </head>
 <body>
 <div id="bar">
-  <span><span class="lab">Crew</span> <b id="bname">—</b></span>
-  <span><span class="lab">Health</span> <b id="bhealth">—</b></span>
-  <span><span class="lab">Stress</span> <b id="bstress">—</b></span>
-  <span><span class="lab">Credits</span> <b id="bcredits">—</b></span>
+  <span><span class="lab" id="labname">Crew</span> <b id="bname">—</b></span>
+  <span><span class="lab" id="labhealth">Health</span> <b id="bhealth">—</b></span>
+  <span><span class="lab" id="labstress">Stress</span> <b id="bstress">—</b></span>
+  <span><span class="lab" id="labcredits">Credits</span> <b id="bcredits">—</b></span>
 </div>
 <main id="app"></main>
 <div id="modal"><div class="box">
@@ -934,9 +934,270 @@ const LONGHAUL_PAYOUTS = {
 };
 for(const k in LONGHAUL_PAYOUTS){ if(LONGHAUL_MODULE.scenes[k]) LONGHAUL_MODULE.scenes[k].payout = LONGHAUL_PAYOUTS[k]; }
 
-const MODULES = [ORIGINAL_MODULE, LONGHAUL_MODULE,
-  {id:"locked-1",locked:true,title:"The Ninth Bell",hook:"A bell that rings under a frozen sea, and a crew paid not to answer it.",length:"30–45 min",crew:"1 character, any role",payoutRange:"2,000–15,000 cr",endings:6,requires:{anyOf:["dropship"],label:"dropship tender"}},
-  {id:"locked-2",locked:true,title:"Cargo of Teeth",hook:"Haul a sealed container across three systems. Do not feed the cargo. Do not listen to it.",length:"40–60 min",crew:"1 character, veteran recommended",payoutRange:"5,000–25,000 cr",endings:8,requires:{anyOf:["cargo_hold"],label:"cargo hold"}}
+/* ================= FANTASY MODULE — original fiction, generic d20 mechanics ================= */
+const FANTASY_MODULE = {
+  id:"where-the-river-keeps-the-bell", system:"fantasy",
+  title:"Where the River Keeps the Bell",
+  hook:"A flooded monastery bell tolls under black water. Recover its iron clapper before the spring flood — and decide who owns the warning it rings.",
+  length:"30–45 min", crew:"1 hero, any class, level 1–3",
+  payoutRange:"0–900 gp", endings:7,
+  requires:{anyOf:["river_boat"],label:"river boat",
+    rentPct:20,rentLabel:"Hire a river boat and boatman",
+    loanerLabel:"Take the Mill Consortium's loaner boat",
+    rentDesc:"The boatman takes 20% of the ending payout. On a 900 gp ending that's 180 gp; you keep 720 gp. No other strings.",
+    loanerDesc:"No hire fee — but the boat carries a Consortium tally-mark and a salvage claim. They log where you go, and the claim costs you Reputation −1 when the job closes.",
+    buyDesc:"Own a river boat outright and run river contracts at full payout forever. River boat 450 gp at town."},
+  start:"f_start", deathScene:"f_death",
+  scenes:{
+  f_start:{title:"A Bell Under Water",audio:"bell",text:[
+    "Three nights now, the village of Low Ferry has heard a bell tolling from the drowned monastery of Saint Corvane, out where the river took the old road. No wind. No rope. Just one low note under the water, then silence.",
+    "Sister Maud, last abbess of a house with no roof, hires you at the ferry landing. 'Bring back the bell's iron clapper,' she says. 'Without it, whatever is ringing cannot ring. With it, we can hang a warning bell again before the spring flood.'",
+    {sys:"Fantasy checks: roll a d20, add the ability modifier (and proficiency where it applies), and meet or beat the Difficulty Class. Tap to roll, or roll your own d20 and enter it. Advantage: roll twice, take the higher."}],
+    choices:[
+      {label:"Ask why the clapper matters so much",to:"f_why"},
+      {label:"Negotiate a better fee",tag:"CHA check · DC 12",check:{label:"Negotiate with Sister Maud",d20:true,ability:"CHA",dc:12,skill:"Persuasion",success:"f_negotiated",fail:"f_terms"}},
+      {label:"Accept the job as offered",to:"f_terms"}]},
+  f_why:{title:"The Warning Bell",text:[
+    "'The bell was never for prayer,' Maud says. 'It was for the river. When the flood came in my grandmother's time, the sisters rang it for two days and the valley emptied in time. The Mill Consortium wants the clapper melted for gate iron. They say a warning bell makes farmers nervous about the new dam.'",
+    "She looks at the black water. 'It has started ringing itself. I would rather know why before the flood does.'"],
+    choices:[
+      {label:"Negotiate a better fee",tag:"CHA check · DC 12",check:{label:"Negotiate with Sister Maud",d20:true,ability:"CHA",dc:12,skill:"Persuasion",success:"f_negotiated",fail:"f_terms"}},
+      {label:"Accept the job",to:"f_terms"}]},
+  f_negotiated:{title:"Better Terms",set:{negotiated:true,paid_upfront:true},text:[
+    "Maud studies you, then nods once. 'Six hundred gold for the clapper delivered to me, and a hundred of it now.' She counts it out in old abbey coin, each stamped with a bell. 'Spend it on rope and oil. The monastery is not kind to the unprepared.'"],
+    effects:{credits:100},
+    choices:[{label:"Prepare in Low Ferry",to:"f_prep"},{label:"Head straight for the river",to:"f_river"}]},
+  f_terms:{title:"The Terms",text:[
+    "'Five hundred gold for the clapper, delivered to me,' Maud says. 'The Consortium will offer more. They always do. What you do out there is between you and the river.'"],
+    choices:[{label:"Prepare in Low Ferry",to:"f_prep"},{label:"Head straight for the river",to:"f_river"}]},
+  f_prep:{title:"Low Ferry Market",text:[
+    "The market is three stalls and a smith who shoes horses and mends kettles with the same hammer. An old ferryman sells rope by the coil and lamp oil by the flask, and does not ask where you're going, which tells you he knows."],
+    choices:[
+      {label:"Buy a coil of good rope — 10 gp",ifNot:"has_rope",set:{has_rope:true},to:"f_prep_rope"},
+      {label:"Buy lamp oil and a shuttered lantern — 15 gp",ifNot:"has_lantern",set:{has_lantern:true},to:"f_prep_lantern"},
+      {label:"Ask the ferryman about the monastery",to:"f_ferryman"},
+      {label:"Head for the river",to:"f_river"}]},
+  f_prep_rope:{title:"Good Rope",effects:{credits:-10,gearAdd:["coil of rope (50 ft)"]},text:["The rope is hemp, tarred, and honest. The ferryman nods at it like you've passed a test."],
+    choices:[{label:"Back to the market",to:"f_prep"}]},
+  f_prep_lantern:{title:"A Shuttered Lantern",effects:{credits:-15,gearAdd:["shuttered lantern"]},text:["The lantern shutters to a slit or opens to a honest glow. Under water-dark stone, that will matter."],
+    choices:[{label:"Back to the market",to:"f_prep"}]},
+  f_ferryman:{title:"What the Ferryman Knows",set:{knows_warden:true},text:[
+    "'Sisters kept a bell-keeper,' the ferryman says. 'Not a man. Bronze, tall as a door, wound with a key like a clock. It rang the hours and the warnings. When the river came, it stayed at its post.' He spits. 'If it's ringing now, it's either warning us — or it's stuck. Mind which.'"],
+    choices:[{label:"Back to the market",to:"f_prep"},{label:"Head for the river",to:"f_river"}]},
+  f_river:{title:"Black Water",text:[
+    "The boat slides out over water the color of strong tea. Below, the old road runs straight and pale until it drops away. Somewhere ahead, a roof ridge breaks the surface, and a bell tower stands out of the flood like a finger raised to make a point.",
+    {t:"The Consortium's tally-mark is painted on the stern. Every landing you make, someone will write down.",if:"loaner_tracker"},
+    {t:"Your hired boatman poles in silence and keeps his eyes on the tower, not the water.",if:"rented_gear"}],
+    choices:[
+      {label:"Pole carefully through the shallows",tag:"WIS check · DC 11",check:{label:"Read the shallows",d20:true,ability:"WIS",dc:11,skill:"Survival",adv:["Rogue"],success:"f_shallows_ok",fail:"f_shallows_bad"}},
+      {label:"Row straight for the tower",tag:"STR check · DC 12",check:{label:"Row against the current",d20:true,ability:"STR",dc:12,skill:"Athletics",adv:["Fighter"],success:"f_shallows_ok",fail:"f_shallows_bad"}}]},
+  f_shallows_ok:{title:"The Drowned Village",text:[
+    "You thread between rooftops and chimney pots, over a village the river keeps like a secret. A child's wooden horse floats in an upper window. The tower grows ahead, its bell arch empty and dark."],
+    choices:[{label:"Tie up at the tower",to:"f_tower"},{label:"Search the nearest rooftop house first",to:"f_house"}]},
+  f_shallows_bad:{title:"The Snag",effects:{health:-3},text:[
+    "The hull grinds over a submerged wall and the boat slews sideways. You go over the gunwale to your waist in water cold enough to stop a thought, and haul yourself back aboard with the current pulling at your legs like hands. (−3 HP)"],
+    choices:[{label:"Tie up at the tower, dripping",to:"f_tower"}]},
+  f_house:{title:"The Upper Room",text:[
+    "The upper room is dry, dusty, and left in a hurry thirty years ago: a table set for four, a psalter swollen shut, and a tin box under the floorboard with 40 gp in abbey coin and a note — 'for the bell fund, when we come back.'"],
+    choices:[
+      {label:"Take the bell fund — 40 gp",set:{took_fund:true},to:"f_house_take"},
+      {label:"Leave it. It isn't yours.",set:{left_fund:true},to:"f_tower"}]},
+  f_house_take:{title:"Bell Fund",effects:{credits:40},text:["The coins are heavy and cold. The note you leave where it was, which feels like the least of the theft."],
+    choices:[{label:"On to the tower",to:"f_tower"}]},
+  f_tower:{title:"The Bell Tower",text:[
+    "The tower door is under two feet of water. Above it, a window opens into the stair, and the stones are green and slick. From inside, very faint, comes the smell of wet bronze and old incense."],
+    choices:[
+      {label:"Climb to the window",tag:"DEX check · DC 12",check:{label:"Climb the slick stones",d20:true,ability:"DEX",dc:12,skill:"Acrobatics",adv:["Rogue"],success:"f_stair",fail:"f_climb_fail"}},
+      {label:"Wade in through the drowned door",tag:"CON check · DC 11",check:{label:"Wade the flooded doorway",d20:true,ability:"CON",dc:11,adv:["Fighter"],success:"f_nave",fail:"f_wade_fail"}},
+      {label:"Use your rope to climb safely",if:"has_rope",to:"f_stair"}]},
+  f_climb_fail:{title:"Green Stone",effects:{health:-4},text:[
+    "Your foot skates on algae and you fall the height of a man into black water and broken masonry. You surface with a split lip and a new respect for the tower. (−4 HP)"],
+    choices:[{label:"Wade in through the drowned door instead",to:"f_nave"}]},
+  f_wade_fail:{title:"Cold That Bites",effects:{health:-3},text:[
+    "The water inside is colder than the river, fed by some deep spring. It takes your breath and then your strength, and you stagger through half-blind with cold. (−3 HP)"],
+    choices:[{label:"Push on into the nave",to:"f_nave"}]},
+  f_stair:{title:"The Stair",text:[
+    "The stair spirals up inside the tower wall, dry above the flood line, worn hollow by a century of sisters' feet. Halfway up, a door opens toward the choir loft; the stair continues to the bell chamber above."],
+    choices:[{label:"Up to the bell chamber",to:"f_bell_chamber"},{label:"Through the door to the choir loft",to:"f_loft"},{label:"Down toward the nave",to:"f_nave"}]},
+  f_loft:{title:"The Choir Loft",text:[
+    "Music stands stand in two rows, sheets long since pulped. From here you can see the whole flooded nave below — and the shape standing in it, waist-deep, bronze, tall as a door, facing the altar with its head bowed."],
+    choices:[
+      {label:"Study the bronze figure",tag:"INT check · DC 12",check:{label:"Study the bell-keeper",d20:true,ability:"INT",dc:12,skill:"Investigation",adv:["Wizard"],success:"f_warden_known",fail:"f_nave"}},
+      {label:"Go down quietly",tag:"DEX check · DC 12",check:{label:"Descend quietly",d20:true,ability:"DEX",dc:12,skill:"Stealth",adv:["Rogue"],success:"f_nave_quiet",fail:"f_nave"}}]},
+  f_warden_known:{title:"The Bell-Keeper",set:{knows_warden:true,knows_key:true},text:[
+    "It is clockwork and bronze, wound by a great key in its back, and the key is turning — slowly, one click at a time, as the river's current works a paddle wheel under the floor. It is not haunted. It is powered. And every time the key completes a turn, somewhere above, the bell speaks.",
+    "On its chest, a plate reads: I RING THE WARNING. I DO NOT CHOOSE THE HOUR."],
+    choices:[{label:"Go down to the nave",to:"f_nave_quiet"},{label:"Back to the stair",to:"f_stair"}]},
+  f_nave_quiet:{title:"The Flooded Nave",set:{unseen:true},text:[
+    "You slip into the nave unseen. Pews float in rows like boats at anchor. The bronze bell-keeper stands waist-deep before the altar, head bowed, key turning click by click."],
+    choices:[
+      {label:"Slip past it to the scriptorium",tag:"DEX check · DC 11",check:{label:"Slip past the bell-keeper",d20:true,ability:"DEX",dc:11,skill:"Stealth",adv:["Rogue"],success:"f_scriptorium",fail:"f_warden_wakes"}},
+      {label:"Approach it openly",to:"f_warden_parley"},
+      {label:"Head for the crypt stairs",to:"f_crypt"}]},
+  f_nave:{title:"The Flooded Nave",text:[
+    "Pews float in rows like boats at anchor. Before the altar, waist-deep in black water, stands the bronze bell-keeper — tall as a door, head bowed, a great key turning in its back one click at a time. As you enter, the clicking stops."],
+    choices:[
+      {label:"Speak to it",to:"f_warden_parley"},
+      {label:"Back away toward the scriptorium",tag:"DEX check · DC 12",check:{label:"Back away slowly",d20:true,ability:"DEX",dc:12,skill:"Stealth",success:"f_scriptorium",fail:"f_warden_wakes"}},
+      {label:"Draw steel",to:"f_warden_fight"}]},
+  f_warden_parley:{title:"I Ring the Warning",text:[
+    "The bronze head rises. Its eyes are lenses, and behind them something like a candle gutters. A voice comes out of it like a bell heard through water: 'THE RIVER IS COMING UP. I RING THE WARNING. I DO NOT CHOOSE THE HOUR.'",
+    {t:"You know from the ferryman: it stayed at its post when the flood came. It has been waiting thirty years for someone to relieve it.",if:"knows_warden"}],
+    choices:[
+      {label:"'Sister Maud sent me. The warning will be kept.'",tag:"CHA check · DC 12",check:{label:"Persuade the bell-keeper",d20:true,ability:"CHA",dc:12,skill:"Persuasion",adv:["Cleric"],success:"f_warden_yields",fail:"f_warden_refuses"}},
+      {label:"Show it an abbey coin",if:"took_fund",to:"f_warden_yields"},
+      {label:"Attack while it talks",to:"f_warden_fight"}]},
+  f_warden_yields:{title:"Relieved of Duty",set:{warden_yielded:true},text:[
+    "The candle behind its eyes steadies. 'THEN I AM RELIEVED,' it says, and kneels in the flood with a sound like a gate closing. 'TAKE THE CLAPPER. RING TRUE. THE RIVER IS COMING UP.' It will not hinder you now."],
+    choices:[{label:"To the scriptorium",to:"f_scriptorium"},{label:"To the crypt",to:"f_crypt"},{label:"Up to the bell chamber",to:"f_bell_chamber"}]},
+  f_warden_refuses:{title:"Not Relieved",text:[
+    "'NO RELIEF IS RECORDED,' the bell-keeper says, and rises to its full height, water sheeting off bronze. 'THE CLAPPER STAYS. THE WARNING STAYS.'"],
+    choices:[{label:"Fight it",to:"f_warden_fight"},{label:"Run for the scriptorium",tag:"DEX check · DC 12",check:{label:"Run through floodwater",d20:true,ability:"DEX",dc:12,skill:"Acrobatics",success:"f_scriptorium",fail:"f_warden_fight"}}]},
+  f_warden_wakes:{title:"It Turns",text:[
+    "A pew bumps your leg and rings softly against stone. The bronze head turns. 'WHO COMES TO THE WARNING?' it asks, in a voice like a bell through water."],
+    choices:[{label:"Answer it honestly",to:"f_warden_parley"},{label:"Fight",to:"f_warden_fight"}]},
+  f_warden_fight:{title:"Bronze and Floodwater",text:[
+    "It comes through the water without hurry, which is worse than hurry. Its arms are bell-founders' tools — a hammer and a hook — and it swings the hammer like it is ringing you."],
+    choices:[
+      {label:"Fight it head-on",tag:"STR check · DC 13",check:{label:"Fight the bell-keeper",d20:true,ability:"STR",dc:13,skill:"Athletics",adv:["Fighter"],success:"f_warden_down",fail:"f_warden_hurts"}},
+      {label:"Strike at the key in its back",tag:"DEX check · DC 13",check:{label:"Strike the winding key",d20:true,ability:"DEX",dc:13,adv:["Rogue"],success:"f_warden_down",fail:"f_warden_hurts"}},
+      {label:"Turn its own mechanism against it",tag:"INT check · DC 13",check:{label:"Jam the mechanism",d20:true,ability:"INT",dc:13,skill:"Investigation",adv:["Wizard"],success:"f_warden_down",fail:"f_warden_hurts"}}]},
+  f_warden_hurts:{title:"Rung Like a Bell",effects:{health:-6},text:[
+    "The hammer takes you in the ribs and the world becomes one low note. You go under, come up coughing river, and get your feet under you by main stubbornness. (−6 HP)"],
+    choices:[
+      {label:"Fight on",tag:"STR check · DC 12",check:{label:"Fight on",d20:true,ability:"STR",dc:12,skill:"Athletics",adv:["Fighter"],success:"f_warden_down",fail:"f_warden_hurts2"}},
+      {label:"Flee up the stair",tag:"DEX check · DC 11",check:{label:"Flee up the stair",d20:true,ability:"DEX",dc:11,skill:"Acrobatics",success:"f_stair",fail:"f_warden_hurts2"}}]},
+  f_warden_hurts2:{title:"Second Toll",effects:{health:-6},text:[
+    "It rings you again. Something in your chest gives like a green branch. You crawl for the stair on hands and knees through black water, and it does not follow — it returns to its post, because the warning matters more than you. (−6 HP)"],
+    choices:[{label:"Crawl up to the bell chamber",to:"f_bell_chamber"},{label:"Retreat to the boat and abandon the job",to:"f_abandon"}]},
+  f_warden_down:{title:"The Key Stops",set:{warden_down:true},text:[
+    "The key shudders, clicks once, and stops. The candle behind its eyes gutters and goes out. The bell-keeper stands bowed in the flood, a statue again, and the silence it leaves is enormous."],
+    choices:[{label:"To the scriptorium",to:"f_scriptorium"},{label:"To the crypt",to:"f_crypt"},{label:"Up to the bell chamber",to:"f_bell_chamber"}]},
+  f_scriptorium:{title:"The Scriptorium",text:[
+    "Above the flood line, the scriptorium kept its shelves: tide tables, flood records, and the abbey ledger in a tin chest — every warning rung, every flood survived, and, in the last pages, the Consortium's survey marks copied out by a careful hand. The dam, the ledger shows, will push the spring flood into Low Ferry itself."],
+    choices:[
+      {label:"Take the ledger",set:{has_ledger:true},to:"f_ledger_take"},
+      {label:"Read the flood records",tag:"INT check · DC 11",check:{label:"Read the flood records",d20:true,ability:"INT",dc:11,skill:"Investigation",adv:["Wizard","Cleric"],success:"f_records",fail:"f_bell_chamber"}},
+      {label:"Leave it and go for the clapper",to:"f_bell_chamber"}]},
+  f_ledger_take:{title:"The Ledger",effects:{gearAdd:["abbey flood ledger"]},text:[
+    "The ledger is heavy, oilcloth-wrapped, and damning. In the wrong hands it's kindling. In the right ones, it's a weapon."],
+    choices:[{label:"Up to the bell chamber",to:"f_bell_chamber"},{label:"Down to the crypt first",to:"f_crypt"}]},
+  f_records:{title:"What the Records Say",set:{knows_flood:true},text:[
+    "Thirty years of marks on the tower wall, copied into the ledger: the river rises a hand's breadth a year, and the Consortium's dam will add three feet in one spring. The bell has been ringing because the water reached the paddle wheel's warning notch. It is not a haunting. It is a measurement."],
+    choices:[{label:"Take the ledger too",set:{has_ledger:true},to:"f_ledger_take"},{label:"Up to the bell chamber",to:"f_bell_chamber"}]},
+  f_crypt:{title:"The Crypt",text:[
+    "The crypt is flooded to the third step. Below the water, stone shelves hold the sisters of Saint Corvane in their niches, and something glints among them — offerings, left by a village that still rows out on feast days."],
+    choices:[
+      {label:"Wade in and search",tag:"CON check · DC 12",check:{label:"Search the flooded crypt",d20:true,ability:"CON",dc:12,success:"f_crypt_loot",fail:"f_crypt_bad"}},
+      {label:"Say a prayer and leave the dead their offerings",set:{prayed:true},to:"f_crypt_pray"},
+      {label:"Leave the crypt alone",to:"f_bell_chamber"}]},
+  f_crypt_loot:{title:"Offerings",effects:{credits:75,gearAdd:["silver bell-charm"]},text:[
+    "Coins, a silver bell-charm on a rotted cord, and a stoppered bottle of something that smells of juniper and courage. The dead, you tell yourself, would want the living equipped. (+75 gp, silver bell-charm)"],
+    choices:[{label:"Up to the bell chamber",to:"f_bell_chamber"}]},
+  f_crypt_bad:{title:"What the Water Keeps",effects:{health:-4},text:[
+    "Your foot goes through a rotted coffin lid into what coffins hold. You wrench free, bleeding from a dozen splinters, with the smell in your clothes for a week. (−4 HP)"],
+    choices:[{label:"Up to the bell chamber",to:"f_bell_chamber"}]},
+  f_crypt_pray:{title:"A Prayer for the Sisters",effects:{health:3},text:[
+    "You pray, badly and sincerely, standing in floodwater among the dead. Nothing answers. But your breathing slows, your hands stop shaking, and that is its own answer. (+3 HP)"],
+    choices:[{label:"Up to the bell chamber",to:"f_bell_chamber"}]},
+  f_bell_chamber:{title:"The Bell Chamber",audio:"bell",text:[
+    "The bell fills the chamber: green bronze, taller than you, its mouth dark as a well. The iron clapper hangs inside, chained and counterweighted, and the whole apparatus ticks faintly as the paddle wheel below turns it toward the hour.",
+    {t:"Your lantern shows every rivet and rope. Without it, you'd be working by touch and faith.",if:"has_lantern"}],
+    choices:[
+      {label:"Unchain and lower the clapper",tag:"STR check · DC 12",check:{label:"Lower the clapper",d20:true,ability:"STR",dc:12,skill:"Athletics",adv:["Fighter"],success:"f_clapper",fail:"f_clapper_fail"}},
+      {label:"Work the counterweight mechanism",tag:"INT check · DC 12",check:{label:"Work the counterweight",d20:true,ability:"INT",dc:12,skill:"Investigation",adv:["Wizard","Rogue"],success:"f_clapper",fail:"f_clapper_fail"}},
+      {label:"Ring the bell — now, loud, a warning",to:"f_ring"}]},
+  f_clapper_fail:{title:"It Speaks",effects:{health:-3},text:[
+    "The chain slips and the clapper kisses the bell's rim. One enormous note rolls out over the water and through your bones, and the recoil throws you against the chamber wall. (−3 HP) Somewhere below, something bronze turns its head.",
+    {t:"But it yielded to you. It will not come.",if:"warden_yielded"}],
+    choices:[{label:"Try again, carefully",tag:"DEX check · DC 11",check:{label:"Lower the clapper carefully",d20:true,ability:"DEX",dc:11,success:"f_clapper",fail:"f_clapper_fail2"}}]},
+  f_clapper_fail2:{title:"Second Note",effects:{health:-3},text:[
+    "It speaks again, and this time the whole tower hums like a struck cup. Your ears ring for an hour you don't have. (−3 HP)"],
+    choices:[{label:"Haul it down by main strength",to:"f_clapper"}]},
+  f_clapper:{title:"The Iron Clapper",set:{has_clapper:true},effects:{gearAdd:["iron bell clapper"]},text:[
+    "The clapper comes down into your arms: forty pounds of iron, cold as river stone, stamped with the abbey's bell-mark. Without it, the great bell is mute. The silence where its voice was feels like a held breath."],
+    choices:[{label:"Get out — the water is rising",to:"f_escape"}]},
+  f_ring:{title:"Ring True",set:{rang_bell:true},text:[
+    "You haul the rope and ring the warning yourself: three long tolls, the old pattern, rolling over black water to Low Ferry. Lights come on in the village. Boats put out. Whatever else happens, the valley is awake now."],
+    choices:[
+      {label:"Now take the clapper down",tag:"STR check · DC 11",check:{label:"Lower the clapper",d20:true,ability:"STR",dc:11,skill:"Athletics",success:"f_clapper",fail:"f_clapper_fail"}},
+      {label:"Leave the clapper. The bell has done its work.",to:"f_escape_noclapper"}]},
+  f_escape:{title:"The Rising Water",text:[
+    "The river has come up a foot while you worked. The stair's lower steps are drowned, the boat knocks against the tower, and on the far bank, lanterns are moving — Consortium men, by the look of their order. They have come to see what the ringing was about."],
+    choices:[
+      {label:"Row for Low Ferry and Sister Maud",tag:"STR check · DC 11",check:{label:"Row for Low Ferry",d20:true,ability:"STR",dc:11,skill:"Athletics",success:"f_ferry",fail:"f_escape_bad"}},
+      {label:"Row for the Consortium landing — hear their offer",to:"f_consortium"},
+      {label:"Hide in the drowned village until dark",tag:"DEX check · DC 12",check:{label:"Hide among the rooftops",d20:true,ability:"DEX",dc:12,skill:"Stealth",adv:["Rogue"],success:"f_hide",fail:"f_consortium"}}]},
+  f_escape_noclapper:{title:"The Rising Water",text:[
+    "The river has come up a foot while you worked. Below, boats from Low Ferry are already moving people and livestock to high ground — your three tolls did that. On the far bank, Consortium lanterns gather in an orderly line."],
+    choices:[
+      {label:"Row for Low Ferry",to:"f_ferry_noclapper"},
+      {label:"Slip away in the confusion",tag:"DEX check · DC 11",check:{label:"Slip away",d20:true,ability:"DEX",dc:11,skill:"Stealth",success:"f_hide_noclapper",fail:"f_consortium_noclapper"}}]},
+  f_escape_bad:{title:"The Current Takes You",effects:{health:-4},text:[
+    "The current catches the boat broadside and spins you into the drowned village, where a chimney takes a plank out of the hull. You bail with your hat and row with your back, and arrive at Low Ferry half-sunk and wholly furious. (−4 HP)"],
+    choices:[{label:"Beach the boat at Low Ferry",to:"f_ferry"}]},
+  f_ferry:{title:"Sister Maud Waits",text:[
+    "Maud waits on the landing with half the village. The clapper in your arms draws every eye. 'You brought it,' she says. 'Now the question that was always the real one: whose bell does it ring in?'",
+    {t:"The ledger under your arm could stop the dam — or start a fight the village can't win.",if:"has_ledger"}],
+    choices:[
+      {label:"Give Maud the clapper, as agreed",to:"f_end_abbey"},
+      {label:"Give her the clapper and the ledger",if:"has_ledger",to:"f_end_ledger"},
+      {label:"Keep the clapper. It's worth more elsewhere.",to:"f_end_keep"}]},
+  f_ferry_noclapper:{title:"Low Ferry, Evacuating",text:[
+    "The village is moving to high ground in good order, and Maud is directing it like a general. She sees your empty hands and understands. 'You rang it,' she says. 'That was the job under the job.'"],
+    choices:[{label:"Help with the evacuation",to:"f_end_ring"}]},
+  f_consortium:{title:"The Consortium Landing",text:[
+    "The Consortium factor is dry, warm, and smiling. 'The clapper,' he says, 'is gate iron to us, and worth nine hundred gold melted. The abbess offers five. Sentiment is expensive, friend. Arithmetic isn't.'"],
+    choices:[
+      {label:"Sell the clapper — 900 gp",to:"f_end_consortium"},
+      {label:"Refuse and row for Maud",to:"f_ferry"},
+      {label:"Sell the clapper and keep the ledger quiet",if:"has_ledger",to:"f_end_consortium"}]},
+  f_consortium_noclapper:{title:"The Consortium Landing",text:[
+    "The factor is furious in a controlled, expensive way. 'You rang the warning bell. Do you know what panic costs?' Behind him, the village lights move steadily uphill, out of the water's reach."],
+    choices:[{label:"'Less than drowning does.' Row away.",to:"f_end_ring"}]},
+  f_hide:{title:"Among the Rooftops",text:[
+    "You tie up in a drowned orchard and wait out the lanterns. The clapper sits in the boat like a sleeping animal. By dark, you could be anywhere — and so could it."],
+    choices:[
+      {label:"Deliver it to Maud by night",to:"f_end_abbey"},
+      {label:"Keep it. Forty pounds of iron, and every bell-founder in three counties will bid.",to:"f_end_keep"}]},
+  f_hide_noclapper:{title:"Away Clean",text:[
+    "You slip between the rooftops and out into the dark river, unthanked and unpursued. Behind you, the bell is silent, and the village is safe, and nobody knows your name."],
+    choices:[{label:"Row on into the dark",to:"f_end_ring"}]},
+  f_abandon:{title:"Abandoning the Job",text:[
+    "You row away from the tower with the bell still tolling behind you, one low note at a time. Maud pays a hundred gold for the attempt and does not ask questions, which is its own kind of mercy."],
+    choices:[{label:"Take the 100 gp and go",to:"f_end_abandon"}]},
+  f_end_abbey:{title:"The Warning Kept",ending:"The Warning Kept",
+    text:["Maud hangs the clapper in the ferry-landing bell frame before the week is out, and Low Ferry has its warning again. The Consortium's dam goes up anyway — but now, when the river rises, the valley will hear about it in time."],
+    payout:{credits:600,xp:300,rep:3,gearRemove:["iron bell clapper"],note:"600 gp from Sister Maud (including any upfront already counted in your purse), Reputation +3 in the valley, 300 XP. The clapper rings for Low Ferry now."}},
+  f_end_ledger:{title:"The Ledger and the Bell",ending:"The Ledger and the Bell",
+    text:["Clapper and ledger together are too much for the Consortium to bury. The magistrate reads the flood records, the dam is redrawn, and Maud's warning bell rings over a valley that gets to keep its homes."],
+    payout:{credits:600,xp:400,rep:4,gearRemove:["iron bell clapper","abbey flood ledger"],note:"600 gp from Sister Maud, Reputation +4, 400 XP. The dam is redrawn; the ledger did what swords couldn't."}},
+  f_end_consortium:{title:"Gate Iron",ending:"Gate Iron",
+    text:["Nine hundred gold, counted twice, in Consortium coin. The clapper goes into the gate iron before the month is out. When the spring flood comes, Low Ferry hears about it from the water."],
+    payout:{credits:900,xp:200,rep:-2,gearRemove:["iron bell clapper"],note:"900 gp from the Mill Consortium, Reputation −2 in the valley, 200 XP. Arithmetic isn't sentimental."}},
+  f_end_keep:{title:"Forty Pounds of Iron",ending:"Forty Pounds of Iron",
+    text:["You keep the clapper. Bell-founders will bid, collectors will scheme, and somewhere a tower stands mute over black water. Maud's hundred-gold deposit — if you took it — is a debt she will remember."],
+    payout:{credits:0,xp:200,rep:-1,debt:100,note:"0 gp paid. You keep the iron bell clapper. Reputation −1, debt/favor owed +100 gp, 200 XP."}},
+  f_end_ring:{title:"Three Long Tolls",ending:"Three Long Tolls",
+    text:["The valley emptied in time, the flood took fences instead of families, and the bell still hangs in its tower with its clapper in place — ringing when the river tells it to. Maud pays what she can and names you bell-friend in front of the whole village."],
+    payout:{credits:400,xp:350,rep:4,note:"400 gp from Sister Maud and the village collection, Reputation +4, 350 XP. The warning did its work."}},
+  f_end_abandon:{title:"The Attempt",ending:"The Attempt",
+    text:["A hundred gold for trying, and the bell tolls on under the water, patient as the river. Some jobs wait for a stronger crew or a drier season."],
+    payout:{credits:100,xp:50,rep:-1,note:"100 gp for the attempt, Reputation −1, 50 XP."}},
+  f_death:{title:"The River Keeps You",ending:"The River Keeps You",
+    text:["The water is black and cold and entirely without malice, which is the worst of it. The bell tolls once more over the flooded monastery, and the river keeps what it keeps."],
+    payout:{credits:0,xp:0,note:"No payout. In campaign mode this hero is dead and the vault records it."}}
+  }
+};
+const FANTASY_LOCKED = [
+  {id:"f-locked-1",locked:true,system:"fantasy",title:"The Glass Caravan",hook:"Escort a caravan of mirror-glass across a desert that reflects things that aren't there.",length:"40–60 min",crew:"1 hero, level 2–4",payoutRange:"300–1,500 gp",endings:6,requires:{anyOf:["mule_train"],label:"mule train"}},
+  {id:"f-locked-2",locked:true,system:"fantasy",title:"The Singing Mine",hook:"The ore in the deep shaft hums in harmony. The miners have started humming back.",length:"30–45 min",crew:"1 hero, any class",payoutRange:"200–1,000 gp",endings:7,requires:null}
+];
+
+ORIGINAL_MODULE.system="scifi"; LONGHAUL_MODULE.system="scifi";
+const MODULES = [ORIGINAL_MODULE, LONGHAUL_MODULE, FANTASY_MODULE, ...FANTASY_LOCKED,
+  {id:"locked-1",locked:true,system:"scifi",title:"The Ninth Bell",hook:"A bell that rings under a frozen sea, and a crew paid not to answer it.",length:"30–45 min",crew:"1 character, any role",payoutRange:"2,000–15,000 cr",endings:6,requires:{anyOf:["dropship"],label:"dropship tender"}},
+  {id:"locked-2",locked:true,system:"scifi",title:"Cargo of Teeth",hook:"Haul a sealed container across three systems. Do not feed the cargo. Do not listen to it.",length:"40–60 min",crew:"1 character, veteran recommended",payoutRange:"5,000–25,000 cr",endings:8,requires:{anyOf:["cargo_hold"],label:"cargo hold"}}
 ];
 const AUDIO = {beacon:"/sleighbell-01ff9ttc6x/audio/saint-brigid-beacon.mp3"};
 
@@ -963,11 +1224,47 @@ const ROLES = {
 const CLASS_ALIAS = {Marine:"Diver",Teamster:"Salvage Tech",Scientist:"Medic",Android:"Synthetic"};
 function classMatches(charCls,want){ return charCls===want || CLASS_ALIAS[charCls]===want || CLASS_ALIAS[want]===charCls; }
 
+/* Fantasy classes: generic archetypes, original fiction. d20 + modifier vs DC. */
+const FCLASSES={
+ "Fighter":{desc:"Arms and armor. Holds the door, rows the boat, rings the bell by main strength.",hitDie:10,ac:16,skills:["Athletics","Intimidation"],gear:["longsword","shield","chain shirt","rope (50 ft)","rations (3 days)"],prime:"STR"},
+ "Rogue":{desc:"Locks, shadows, and quiet feet on wet stone.",hitDie:8,ac:14,skills:["Stealth","Acrobatics","Sleight of Hand"],gear:["shortsword","dagger","leather armor","thieves' tools","hooded lantern"],prime:"DEX"},
+ "Cleric":{desc:"Faith, healing, and a voice the dead might listen to.",hitDie:8,ac:15,skills:["Medicine","Insight","Persuasion"],gear:["mace","shield","scale mail","holy symbol","healer's kit"],prime:"WIS"},
+ "Wizard":{desc:"Lore, mechanisms, and the patience to read drowned records.",hitDie:6,ac:12,skills:["Investigation","Arcana","History"],gear:["quarterstaff","spellbook","component pouch","ink and parchment"],prime:"INT"}
+};
+function abilityMod(score){return Math.floor((score-10)/2);}
+function rollAbility(){const r=[d6(),d6(),d6(),d6()].sort((a,b)=>b-a);return r[0]+r[1]+r[2];}
+function d6(){return 1+Math.floor(Math.random()*6);}
+function rollFantasyChar(cls){
+  const c=FCLASSES[cls];
+  const abilities={STR:rollAbility(),DEX:rollAbility(),CON:rollAbility(),INT:rollAbility(),WIS:rollAbility(),CHA:rollAbility()};
+  /* swap best roll into prime ability so the archetype plays like itself */
+  const best=Math.max(...Object.values(abilities));
+  const holder=Object.keys(abilities).find(k=>abilities[k]===best);
+  abilities[holder]=abilities[c.prime]; abilities[c.prime]=best;
+  const hp=Math.max(1,c.hitDie+abilityMod(abilities.CON));
+  return {id:uid(),system:"fantasy",name:"",cls:cls,dead:false,level:1,xp:0,prof:2,
+    abilities:abilities,ac:c.ac+Math.max(0,abilityMod(abilities.DEX))-(cls==="Fighter"?1:0),
+    stats:{STR:abilities.STR,SPD:abilities.DEX,INT:abilities.INT,COM:abilities.STR},
+    saves:{Sanity:10+abilityMod(abilities.WIS),Fear:10+abilityMod(abilities.WIS),Body:10+abilityMod(abilities.CON)},
+    skills:c.skills.slice(),gear:c.gear.slice(),maxWounds:1,wounds:0,stress:2,
+    health:hp,maxHealth:hp,credits:50,rep:0};
+}
+const SYSTEMS={
+ scifi:{id:"scifi",name:"Deep Vault",tag:"Sci-fi salvage & horror",currency:"cr",currencyName:"credits",
+   libraryTitle:"Deep Vault",sub:"Solo modules. Your crew, your ship, your debts — carried from job to job.",
+   downtime:"Port",assetName:"Ship",charNoun:"character"},
+ fantasy:{id:"fantasy",name:"Emberfall",tag:"Fantasy quests & drowned bells",currency:"gp",currencyName:"gold",
+   libraryTitle:"Emberfall",sub:"Solo quests. Your hero, your company, your favors owed — carried from job to job.",
+   downtime:"Town",assetName:"Company",charNoun:"hero"}
+};
+function curSys(){return SYSTEMS[store.system]||SYSTEMS.scifi;}
+function cur(){return curSys().currency;}
+function sysOfRun(){return run&&run.system?run.system:store.system;}
 function d10(){return 1+Math.floor(Math.random()*10);}
 function uid(){return "c"+Date.now().toString(36)+Math.floor(Math.random()*9999);}
 function rollChar(role){
   const r=ROLES[role];
-  const c={id:uid(),name:"",cls:role,dead:false,
+  const c={id:uid(),system:"scifi",name:"",cls:role,dead:false,
     stats:{STR:25+d10()+d10(),SPD:25+d10()+d10(),INT:25+d10()+d10(),COM:25+d10()+d10()},
     saves:{Sanity:10+d10()+d10(),Fear:10+d10()+d10(),Body:10+d10()+d10()},
     skills:r.skills.slice(),gear:r.gear.slice(),maxWounds:r.maxWounds,wounds:0,stress:2,credits:1000,rep:0};
@@ -985,7 +1282,11 @@ const CAPABILITIES={
   cargo_hold:{label:"Cargo hold",price:12000,desc:"Sealed, shielded freight space. Opens hauling contracts — including cargo you shouldn't listen to."},
   long_range_sensors:{label:"Long-range sensors",price:9000,desc:"See it coming from further out. Opens survey and search contracts."},
   stealth_coating:{label:"Stealth coating",price:14000,desc:"Low-observable hull treatment. Opens quiet contracts."},
-  med_bay:{label:"Medical bay",price:8000,desc:"Real surgical space aboard. Opens contracts where somebody has to survive the trip."}
+  med_bay:{label:"Medical bay",price:8000,desc:"Real surgical space aboard. Opens contracts where somebody has to survive the trip."},
+  river_boat:{label:"River boat",tender:true,price:450,system:"fantasy",desc:"A flat-bottomed boat that separates from the company wagon. Opens river and flooded-place quests at full payout."},
+  mule_train:{label:"Mule train",tender:true,price:600,system:"fantasy",desc:"Pack mules and a drover. Opens caravan and desert-crossing quests."},
+  climbing_gear:{label:"Climbing gear",price:120,system:"fantasy",desc:"Pitons, harness, and good rope. Opens cliff and tower quests."},
+  covered_wagon:{label:"Covered wagon",price:350,system:"fantasy",desc:"A company wagon that carries gear, loot, and the wounded. Opens long-road quests."}
 };
 function capLabel(k){return CAPABILITIES[k]?CAPABILITIES[k].label:k;}
 function shipCaps(ship){return (ship&&ship.capabilities)||[];}
@@ -1008,22 +1309,49 @@ function meetsRequirement(ship,mod){
   return mod.requires.anyOf.some(k=>shipCaps(ship).includes(k));
 }
 function requirementLine(mod,ship){
-  if(!mod.requires)return "Ship gear: none needed — a crew and a ship that flies.";
+  const fantasy=mod.system==="fantasy";
+  if(!mod.requires)return fantasy?"Company gear: none needed — a hero and a road.":"Ship gear: none needed — a crew and a ship that flies.";
   const met=meetsRequirement(ship,mod);
-  return "Needs: "+mod.requires.label+(met?" — your ship has it ✓ full payout."
-    :" — your ship lacks it: rent, take a loaner, or buy at port.");
+  return "Needs: "+mod.requires.label+(met?(fantasy?" — your company has it ✓ full payout.":" — your ship has it ✓ full payout.")
+    :(fantasy?" — your company lacks it: hire, take a loaner, or buy in town.":" — your ship lacks it: rent, take a loaner, or buy at port."));
 }
 function defaultShip(){return{name:"MV Lanternfish",type:"Salvage boat",upgrades:["sonar array","dive tether winch"],capabilities:[],damage:0,debt:45000};}
 function defaultVault(){const c=rollChar("Salvage Tech");c.name="Bob";return{chars:[c],activeId:c.id,ship:defaultShip()};}
 
 /* ================= STATE ================= */
 const VKEY="deepvault-vault-v1", RKEY="deepvault-run-v1";
-let vault=loadJSON(VKEY)||defaultVault(); vault.ship=normalizeShip(vault.ship);
+/* Multi-system store (v2): each system has its own vault. Legacy v1 vault
+   ({chars,activeId,ship}) migrates into the sci-fi system untouched. */
+function defaultFantasyVault(){const c=rollFantasyChar("Fighter");c.name="Wren";
+  return {chars:[c],activeId:c.id,ship:{name:"The Lantern Company",type:"Adventuring company",upgrades:[],capabilities:[],damage:0,debt:100}};}
+function migrateStore(raw){
+  if(raw&&raw.systems&&raw.systems.scifi&&raw.systems.fantasy){
+    raw.system=SYSTEMS[raw.system]?raw.system:"scifi";
+    raw.systems.scifi.ship=normalizeShip(raw.systems.scifi.ship);
+    raw.systems.fantasy.ship=normalizeShip(raw.systems.fantasy.ship);
+    return raw;
+  }
+  const scifi=(raw&&raw.chars)?raw:defaultVault();
+  scifi.chars.forEach(c=>{if(!c.system)c.system="scifi";});
+  scifi.ship=normalizeShip(scifi.ship);
+  return {version:2,system:"scifi",systems:{scifi:scifi,fantasy:defaultFantasyVault()}};
+}
+let store=migrateStore(loadJSON(VKEY));
+let vault=store.systems[store.system];
 let run=loadJSON(RKEY);
+if(run&&!run.system)run.system="scifi";
 let screen="library", pendingModule=null, pendingMode="campaign", pendingCapChoice=null, createRole="Diver", createChar=rollChar("Diver");
 let vaultTab="living", fallenId=null;
 function loadJSON(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
-function saveVault(){localStorage.setItem(VKEY,JSON.stringify(vault));}
+function saveVault(){store.systems[store.system]=vault;localStorage.setItem(VKEY,JSON.stringify(store));}
+function switchSystem(id){if(!SYSTEMS[id])return;store.system=id;vault=store.systems[id];vaultTab="living";fallenId=null;fixActive();saveVault();renderLibrary();}
+function systemTabs(){
+  let h="<div class='row' role='tablist' aria-label='Game system'>";
+  for(const id in SYSTEMS){const sy=SYSTEMS[id];
+    h+="<button class='choice' data-sys='"+id+"'"+(store.system===id?" style='border-color:#7fd4c1;background:#16282e'":"")+">"+esc(sy.name)+"<span class='tag'>"+esc(sy.tag)+"</span></button>";}
+  return h+"</div>";
+}
+function bindSystemTabs(){document.querySelectorAll("[data-sys]").forEach(b=>b.onclick=()=>switchSystem(b.dataset.sys));}
 function saveRun(){
   /* Campaign death is final (Don's ruling): the save is a resume bookmark,
      not a checkpoint. A final run is cleared, never written back. */
@@ -1038,12 +1366,32 @@ function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"
 function fmt(n){return Number(n||0).toLocaleString("en-US");}
 function bar(){
   const c=run?run.char:activeChar();
+  const fantasy=(c&&c.system==="fantasy")||(!run&&store.system==="fantasy");
+  document.getElementById("labname").textContent=fantasy?"Hero":"Crew";
+  document.getElementById("labhealth").textContent=fantasy?"HP":"Health";
+  document.getElementById("labstress").textContent=fantasy?"Level":"Stress";
+  document.getElementById("labcredits").textContent=fantasy?"Gold":"Credits";
   document.getElementById("bname").textContent=c?(c.name+" · "+c.cls):"—";
-  document.getElementById("bhealth").textContent=c?c.health:"—";
-  document.getElementById("bstress").textContent=c?c.stress:"—";
-  document.getElementById("bcredits").textContent=c?fmt(c.credits)+" cr":"—";
+  document.getElementById("bhealth").textContent=c?(c.health+"/"+c.maxHealth):"—";
+  document.getElementById("bstress").textContent=c?(fantasy?(c.level||1):c.stress):"—";
+  document.getElementById("bcredits").textContent=c?fmt(c.credits)+" "+(fantasy?"gp":"cr"):"—";
 }
 function sheetText(c,ship){
+  if(c&&c.system==="fantasy"){
+    const a=c.abilities||{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10};
+    const m=k=>{const v=abilityMod(a[k]);return (v>=0?"+":"")+v;};
+    return c.name+" — "+c.cls+" · Level "+(c.level||1)+(c.dead?" (DECEASED)":"")+"\n"+
+     (c.dead&&c.death?"Died: "+c.death.module+" — "+c.death.ending+"\n"+
+       "At death: "+fmt(c.death.creditsLost)+" gp · gear: "+((c.death.gearLost||[]).join(", ")||"none")+"\n":"")+
+     "STR "+a.STR+" ("+m("STR")+")  DEX "+a.DEX+" ("+m("DEX")+")  CON "+a.CON+" ("+m("CON")+")\n"+
+     "INT "+a.INT+" ("+m("INT")+")  WIS "+a.WIS+" ("+m("WIS")+")  CHA "+a.CHA+" ("+m("CHA")+")\n"+
+     "HP "+c.health+"/"+c.maxHealth+"  AC "+(c.ac||10)+"  XP "+(c.xp||0)+"  Proficiency +"+(c.prof||2)+"\n"+
+     "Gold "+fmt(c.credits)+" gp  Reputation "+(c.rep>0?"+":"")+c.rep+"\n"+
+     "Skills: "+c.skills.join(", ")+"\nGear: "+c.gear.join(", ")+"\n"+
+     "Company: "+ship.name+" ("+ship.type+")  Damage "+ship.damage+"  Debt/favor owed "+fmt(ship.debt)+" gp\n"+
+     "Upgrades: "+(ship.upgrades.join(", ")||"none")+"\n"+
+     "Company gear: "+(shipCaps(ship).filter(k=>CAPABILITIES[k]&&CAPABILITIES[k].system==="fantasy").map(capLabel).join(", ")||"none");
+  }
   return c.name+" — "+c.cls+(c.dead?" (DECEASED)":"")+"\n"+
    (c.dead&&c.death?"Died: "+c.death.module+" — "+c.death.ending+"\n"+
      "At death: "+fmt(c.death.creditsLost)+" cr · gear: "+((c.death.gearLost||[]).join(", ")||"none")+"\n":"")+
@@ -1062,13 +1410,14 @@ function sheetText(c,ship){
 function renderLibrary(){
   screen="library"; bar();
   const app=document.getElementById("app"); let h="";
-  h+="<h1>Deep Vault</h1><div class='sub'>Solo modules. Your crew, your ship, your debts — carried from job to job.</div>";
+  h+="<h1>"+esc(curSys().libraryTitle)+"</h1><div class='sub'>"+esc(curSys().sub)+"</div>";
+  h+=systemTabs();
   if(run){
     const m=MODULES.find(x=>x.id===run.moduleId);
     h+="<button class='card sel' id='resume'><b>▶ Resume: "+esc(m?m.title:run.moduleId)+"</b><span class='meta'>"+esc(run.char.name)+" · "+(run.mode==="campaign"?"Campaign — counts for real":"Practice — vault untouched")+" · "+run.path.length+" scenes in</span></button>";
   }
   h+="<h2>Module Library</h2>";
-  MODULES.forEach(m=>{
+  MODULES.filter(m=>m.system===store.system).forEach(m=>{
     if(m.locked){
       h+="<button class='card locked' disabled><b>🔒 "+esc(m.title)+"</b><span class='meta'>"+esc(m.hook)+"<br>"+m.length+" · "+esc(m.crew)+"<br>Payout <span class='pay'>"+m.payoutRange+"</span> · "+m.endings+" endings<br>"+esc(requirementLine(m,vault.ship))+"<br>Coming soon</span></button>";
     }else{
@@ -1076,12 +1425,13 @@ function renderLibrary(){
     }
   });
   const c=activeChar();
-  h+="<h2>Crew &amp; Ship Vault</h2>";
+  h+="<h2>"+(store.system==="fantasy"?"Hero &amp; Company Vault":"Crew &amp; Ship Vault")+"</h2>";
   h+="<div class='sheet'>"+esc(sheetText(c,vault.ship))+"</div>";
   h+="<button class='choice' id='govault'>Manage vault — characters, import, export</button>";
-  h+="<button class='choice' id='goport'>Port downtime"+(c&&c.dead?" — pick a living character first":" — shore leave, gear, shipyard, debt")+"</button>";
+  h+="<button class='choice' id='goport'>"+curSys().downtime+" downtime"+(c&&c.dead?" — pick a living "+curSys().charNoun+" first":(store.system==="fantasy"?" — inn, temple, shop, training, favors":" — shore leave, gear, shipyard, debt"))+"</button>";
   app.innerHTML=h;
-  const rs=document.getElementById("resume"); if(rs)rs.onclick=()=>{renderScene();};
+  bindSystemTabs();
+  const rs=document.getElementById("resume"); if(rs)rs.onclick=()=>{if(run.system!==store.system){store.system=run.system;vault=store.systems[store.system];saveVault();}renderScene();};
   app.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{pendingModule=MODULES.find(m=>m.id===b.dataset.mod);pendingCapChoice=null;renderStart();});
   document.getElementById("govault").onclick=renderVault;
   document.getElementById("goport").onclick=()=>renderPort(false);
@@ -1090,33 +1440,33 @@ function renderLibrary(){
 function renderStart(){
   bar(); const m=pendingModule; const app=document.getElementById("app"); let h="";
   h+="<h1>"+esc(m.title)+"</h1><div class='sub'>"+esc(m.hook)+"</div>";
-  h+="<p class='small'>"+m.length+" · "+esc(m.crew)+" · Payout <b style='color:#7fd4c1'>"+m.payoutRange+"</b> · "+m.endings+" endings. Every ending pays exact credits.</p>";
+  h+="<p class='small'>"+m.length+" · "+esc(m.crew)+" · Payout <b style='color:#7fd4c1'>"+m.payoutRange+"</b> · "+m.endings+" endings. Every ending pays exact "+curSys().currencyName+".</p>";
   h+="<h2>Who's going?</h2>";
   fixActive();
   if(!livingChars().length){
-    h+="<p class='warn'>No living character in the vault — the fallen rest in the vault's Fallen tab and can't run contracts. Hire somebody on:</p>";
+    h+="<p class='warn'>No living "+curSys().charNoun+" in this system's vault — the fallen rest in the Fallen tab and can't run jobs. Hire somebody on:</p>";
     h+="<button class='choice' id='startcreate'>＋ Roll a new character</button>";
     h+="<button class='choice' id='startimport'>⇩ Import a character</button>";
   }
   livingChars().forEach(c=>{
-    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)</span></button>";
+    h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>"+(store.system==="fantasy"?("Level "+(c.level||1)+" · HP "+c.health+"/"+c.maxHealth+" · AC "+(c.ac||10)+" · "+fmt(c.credits)+" gp · Company: "+esc(vault.ship.name)+" (debt/favor "+fmt(vault.ship.debt)+" gp)"):("Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr · Ship: "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr)"))+"</span></button>";
   });
   if(m.requires){
-    h+="<h2>Ship Gear</h2>";
+    h+="<h2>"+(store.system==="fantasy"?"Company Gear":"Ship Gear")+"</h2>";
     if(meetsRequirement(vault.ship,m)){
       const have=m.requires.anyOf.filter(k=>shipCaps(vault.ship).includes(k)).map(capLabel).join(", ");
-      h+="<div class='sys'>This contract needs a "+esc(m.requires.label)+". "+esc(vault.ship.name)+" has it ("+esc(have)+") — full payout, no strings.</div>";
+      h+="<div class='sys'>This job needs a "+esc(m.requires.label)+". "+esc(vault.ship.name)+" has it ("+esc(have)+") — full payout, no strings.</div>";
     }else{
-      h+="<p class='warn'>This contract needs a "+esc(m.requires.label)+". "+esc(vault.ship.name)+" doesn't have one. The contract still runs — pick how:</p>";
-      h+="<button class='card"+(pendingCapChoice==="rent"?" sel":"")+"' id='caprent'><b>"+esc(m.requires.rentLabel||"Rent the gear")+"</b><span class='meta'>The Combine takes "+m.requires.rentPct+"% of the ending payout. On an 18,000 cr ending that's 4,500 cr; you keep 13,500 cr. No other strings.</span></button>";
-      h+="<button class='card"+(pendingCapChoice==="loaner"?" sel":"")+"' id='caploaner'><b>"+esc(m.requires.loanerLabel||"Take the loaner")+"</b><span class='meta'>No rental cut — but it carries a Combine tracker and a salvage claim. They log the whole dive, and the claim costs you Reputation −1 when the job closes.</span></button>";
-      h+="<button class='card' id='capport'><b>Back out — buy the gear at port</b><span class='meta'>Own it outright and run this at full payout forever. Submersible tender 24,000 cr · Deep-rated hull 18,000 cr.</span></button>";
+      h+="<p class='warn'>This job needs a "+esc(m.requires.label)+". "+esc(vault.ship.name)+" doesn't have one. The job still runs — pick how:</p>";
+      h+="<button class='card"+(pendingCapChoice==="rent"?" sel":"")+"' id='caprent'><b>"+esc(m.requires.rentLabel||"Rent the gear")+"</b><span class='meta'>"+esc(m.requires.rentDesc||("The Combine takes "+m.requires.rentPct+"% of the ending payout. On an 18,000 cr ending that's 4,500 cr; you keep 13,500 cr. No other strings."))+"</span></button>";
+      h+="<button class='card"+(pendingCapChoice==="loaner"?" sel":"")+"' id='caploaner'><b>"+esc(m.requires.loanerLabel||"Take the loaner")+"</b><span class='meta'>"+esc(m.requires.loanerDesc||"No rental cut — but it carries a Combine tracker and a salvage claim. They log the whole dive, and the claim costs you Reputation −1 when the job closes.")+"</span></button>";
+      h+="<button class='card' id='capport'><b>Back out — buy the gear at "+curSys().downtime.toLowerCase()+"</b><span class='meta'>"+esc(m.requires.buyDesc||"Own it outright and run this at full payout forever. Submersible tender 24,000 cr · Deep-rated hull 18,000 cr.")+"</span></button>";
     }
   }else{
-    h+="<div class='sys'>Ship gear: none needed for this contract — a crew and a ship that flies.</div>";
+    h+="<div class='sys'>"+(store.system==="fantasy"?"Company gear: none needed for this quest — a hero and a road.":"Ship gear: none needed for this contract — a crew and a ship that flies.")+"</div>";
   }
   h+="<h2>Mode</h2>";
-  h+="<button class='card"+(pendingMode==="campaign"?" sel":"")+"' id='modecamp'><b>Campaign — counts for real</b><span class='meta'>Credits, gear, wounds, Stress — and death — apply to the vault. <b>Death is final:</b> the save is a resume bookmark, not a checkpoint, and on death it is cleared. No reload.</span></button>";
+  h+="<button class='card"+(pendingMode==="campaign"?" sel":"")+"' id='modecamp'><b>Campaign — counts for real</b><span class='meta'>"+(store.system==="fantasy"?"Gold, gear, XP, injuries — and death — apply to the vault.":"Credits, gear, wounds, Stress — and death — apply to the vault.")+" <b>Death is final:</b> the save is a resume bookmark, not a checkpoint, and on death it is cleared. No reload.</span></button>";
   h+="<button class='card"+(pendingMode==="practice"?" sel":"")+"' id='modeprac'><b>Practice</b><span class='meta'>Try the module. The vault is untouched, whatever happens. <b>Reload freely</b> — after death, reload your last save or restart the module.</span></button>";
   if(run)h+="<p class='warn'>Starting a new run abandons the run in progress. In campaign mode, what already happened to that character stays happened.</p>";
   h+="<button class='choice' id='begin'>Begin — "+esc(m.title)+"</button>";
@@ -1135,7 +1485,7 @@ function renderStart(){
     const c=activeChar(); if(!c||c.dead){alert("Pick a living character first.");return;}
     const capChoice=!m.requires?"none":(meetsRequirement(vault.ship,m)?"own":pendingCapChoice);
     if(m.requires&&!capChoice){alert("Pick how you're getting down there: rent, loaner, or back out to port and buy.");return;}
-    run={moduleId:m.id,charId:c.id,mode:pendingMode,scene:m.start,flags:{},path:[],applied:{},rolls:0,
+    run={system:store.system,moduleId:m.id,charId:c.id,mode:pendingMode,scene:m.start,flags:{},path:[],applied:{},rolls:0,
          capChoice:capChoice,rentPct:(capChoice==="rent"?m.requires.rentPct:0),
          char:JSON.parse(JSON.stringify(c)),ship:JSON.parse(JSON.stringify(vault.ship)),committed:false};
     if(capChoice==="loaner")run.flags.loaner_tracker=true;
@@ -1153,6 +1503,8 @@ function applyEffects(e){
   if(e.health)c.health+=e.health;
   if(e.credits)c.credits+=e.credits;
   if(e.rep)c.rep+=e.rep;
+  if(e.xp&&c.system==="fantasy"){c.xp=(c.xp||0)+e.xp;const nl=c.xp>=900?3:(c.xp>=300?2:1);
+    if(nl>(c.level||1)){c.level=nl;c.maxHealth+=5;c.health=Math.min(c.maxHealth,c.health+5);}}
   if(e.debt)run.ship.debt+=e.debt;
   if(e.shipDamage)run.ship.damage+=e.shipDamage;
   (e.gearAdd||[]).forEach(g=>{if(!c.gear.includes(g))c.gear.push(g);});
@@ -1180,7 +1532,7 @@ function go(id){
 }
 function payoutBreakdown(p){
   const gross=p.credits||0;
-  const upfront=(run.flags.paid_upfront&&gross>=18000)?5000:0; /* already banked mid-module */
+  const upfront=run.flags.paid_upfront?(sysOfRun()==="fantasy"?(gross>=600?100:0):(gross>=18000?5000:0)):0; /* already banked mid-module */
   const rental=(run.capChoice==="rent")?Math.floor(gross*(run.rentPct||0)/100):0;
   return {gross:gross,upfront:upfront,rental:rental,net:gross-upfront-rental};
 }
@@ -1207,10 +1559,12 @@ function commitEnding(sc){
     if(run.mode==="campaign"){c.credits=0;c.gear=[];run.final=true;}
   }
   if(run.mode==="campaign"){
-    const i=vault.chars.findIndex(c=>c.id===run.charId);
-    if(i>=0)vault.chars[i]=JSON.parse(JSON.stringify(run.char));
-    vault.ship=JSON.parse(JSON.stringify(run.ship));
-    fixActive(); /* the fallen move to the Fallen tab; a living hire takes the active slot */
+    const rv=store.systems[sysOfRun()];
+    const i=rv.chars.findIndex(c=>c.id===run.charId);
+    if(i>=0)rv.chars[i]=JSON.parse(JSON.stringify(run.char));
+    rv.ship=JSON.parse(JSON.stringify(run.ship));
+    if(store.system===sysOfRun())vault=rv;
+    if(store.system===sysOfRun())fixActive(); /* the fallen move to the Fallen tab; a living hire takes the active slot */
     saveVault();
     if(run.final)saveRun(); /* clears the run save — no reload after campaign death */
   }
@@ -1220,8 +1574,8 @@ function renderScene(){
   bar(); const m=curModule(), sc=m.scenes[run.scene];
   const app=document.getElementById("app"); let h="";
   if(run.scene===m.start)h+="<h1>"+esc(m.title)+"</h1><div class='sub'>"+esc(m.hook)+"</div>";
-  if(run.scene===m.start&&run.flags.loaner_tracker)h+="<div class='sys'>The loaner submersible rides in the cradle with its Combine tracker blinking amber. Everything it sees, they see. The salvage claim is already filed — Reputation −1 when this job closes.</div>";
-  if(run.scene===m.start&&run.flags.rented_gear)h+="<div class='sys'>The rented submersible is yours for the job, no strings — except the Combine's "+run.rentPct+"% cut of whatever the ending pays.</div>";
+  if(run.scene===m.start&&run.flags.loaner_tracker)h+="<div class='sys'>"+(sysOfRun()==="fantasy"?"The Consortium's tally-mark is painted on the loaner boat's stern. Every landing you make, someone writes down. The salvage claim is already filed — Reputation −1 when this job closes.":"The loaner submersible rides in the cradle with its Combine tracker blinking amber. Everything it sees, they see. The salvage claim is already filed — Reputation −1 when this job closes.")+"</div>";
+  if(run.scene===m.start&&run.flags.rented_gear)h+="<div class='sys'>"+(sysOfRun()==="fantasy"?"The hired boat and boatman are yours for the job, no strings — except the boatman's "+run.rentPct+"% cut of whatever the ending pays.":"The rented submersible is yours for the job, no strings — except the Combine's "+run.rentPct+"% cut of whatever the ending pays.")+"</div>";
   h+="<h2>"+esc(sc.title)+"</h2>";
   (sc.text||[]).forEach(p=>{
     if(typeof p==="string")h+="<p>"+fill(p)+"</p>";
@@ -1231,6 +1585,7 @@ function renderScene(){
     else if(p.ifClass&&classMatches(run.char.cls,p.ifClass))h+="<p>"+fill(p.t)+"</p>";
   });
   if(sc.audio==="sonar")h+="<button class='audiobtn' id='audiobtn'>▶ Play the sonar return</button>";
+  else if(sc.audio==="bell")h+="<button class='audiobtn' id='audiobtn'>▶ Hear the drowned bell</button>";
   else if(sc.audio&&AUDIO[sc.audio])h+="<button class='audiobtn' id='audiobtn'>▶ Play the beacon</button>";
   const choices=(sc.choices||[]).filter(c=>(!c.if||run.flags[c.if])&&(!c.ifNot||!run.flags[c.ifNot])&&(!c.ifClass||classMatches(run.char.cls,c.ifClass)));
   choices.forEach((c,i)=>{h+="<button class='choice' data-i='"+i+"'>"+fill(c.label)+(c.tag?"<span class='tag'>"+esc(c.tag)+"</span>":"")+"</button>";});
@@ -1242,18 +1597,18 @@ function renderScene(){
       const d=run.char.death||{creditsLost:run.char.credits,gearLost:run.char.gear.slice()};
       h+="<p><b>"+esc(run.char.name)+" is dead.</b> "+esc(sc.title)+" — "+esc(m.title)+".</p>";
       h+="<table class='pay'>";
-      h+="<tr><td>Ending payout</td><td>0 cr</td></tr>";
-      if(run.capChoice==="rent")h+="<tr><td>Gear rental ("+run.rentPct+"% of 0 cr)</td><td>0 cr</td></tr>";
+      h+="<tr><td>Ending payout</td><td>0 "+cur()+"</td></tr>";
+      if(run.capChoice==="rent")h+="<tr><td>Gear hire ("+run.rentPct+"% of 0 "+cur()+")</td><td>0 "+cur()+"</td></tr>";
       if(run.flags.loaner_tracker)h+="<tr><td>Loaner strings</td><td>Tracker logged the job; salvage claim: Reputation −1 on the record</td></tr>";
-      h+="<tr><td>Personal credits lost</td><td>"+fmt(d.creditsLost)+" cr — 0 cr recovered</td></tr>";
+      h+="<tr><td>Personal "+curSys().currencyName+" lost</td><td>"+fmt(d.creditsLost)+" "+cur()+" — 0 "+cur()+" recovered</td></tr>";
       h+="<tr><td>Gear lost with "+esc(run.char.name)+"</td><td>"+esc(d.gearLost.length?d.gearLost.join(", "):"none")+"</td></tr>";
-      h+="<tr><td>Ship</td><td>"+esc(run.ship.name)+" persists · debt unchanged at "+fmt(run.ship.debt)+" cr</td></tr>";
-      h+="<tr><td>Final Health / Wounds / Stress</td><td>0 / "+run.char.wounds+" / "+run.char.stress+"</td></tr>";
+      h+="<tr><td>"+curSys().assetName+"</td><td>"+esc(run.ship.name)+" persists · debt unchanged at "+fmt(run.ship.debt)+" "+cur()+"</td></tr>";
+      h+="<tr><td>"+(sysOfRun()==="fantasy"?"Final HP / Level":"Final Health / Wounds / Stress")+"</td><td>"+(sysOfRun()==="fantasy"?("0 / "+(run.char.level||1)):("0 / "+run.char.wounds+" / "+run.char.stress))+"</td></tr>";
       h+="</table>";
       if(p.note)h+="<p class='small'>"+esc(p.note)+"</p>";
       if(run.mode==="campaign"){
         h+="<p class='small'><b>Death is final in campaign mode.</b> The run save has been cleared — it was a resume bookmark, not a checkpoint, and there is no reload.</p>";
-        h+="<p class='small'>Campaign: "+esc(run.char.name)+" is marked DECEASED in the vault — kept as a memorial record, the export shows the death, and they cannot run modules or use the port. The ship, its capabilities and tenders, and its debt pass to whoever hires on next; a new hire starts with their own credits and gear.</p>";
+        h+="<p class='small'>Campaign: "+esc(run.char.name)+" is marked DECEASED in the vault — kept as a memorial record, the export shows the death, and they cannot run jobs or use "+curSys().downtime.toLowerCase()+" downtime. Your "+curSys().assetName.toLowerCase()+" and its debt pass to whoever hires on next; a new hire starts with their own money and gear.</p>";
       }else{
         h+="<p class='small'><b>Practice reloads freely.</b> Reload your last save to step back before the fatal moment, or restart the module.</p>";
         h+="<p class='small'>Practice: the vault is untouched — "+esc(run.char.name)+" is alive in the vault with credits and gear intact. The losses above are what campaign mode would have taken.</p>";
@@ -1266,28 +1621,29 @@ function renderScene(){
       }else{
         if(run.checkpoint)h+="<button class='choice' id='reloadsave'>⟲ Reload last save — back before the fatal moment (practice)</button>";
         h+="<button class='choice' id='retry'>↻ Restart "+esc(m.title)+" (practice)</button>";
-        h+="<button class='choice' id='toport'>⚓ Practice port rehearsal — spending is pretend</button>";
+        h+="<button class='choice' id='toport'>"+(sysOfRun()==="fantasy"?"🏰 Practice town rehearsal — spending is pretend":"⚓ Practice port rehearsal — spending is pretend")+"</button>";
       }
       h+="<button class='choice' id='tolib'>← Module library</button>";
     }else{
       h+="<table class='pay'>";
       const bd=payoutBreakdown(p);
-      h+="<tr><td>Gross payout</td><td>"+fmt(bd.gross)+" cr</td></tr>";
-      if(bd.upfront)h+="<tr><td>Upfront already banked</td><td>−"+fmt(bd.upfront)+" cr</td></tr>";
-      if(bd.rental)h+="<tr><td>Submersible rental ("+run.rentPct+"%)</td><td>−"+fmt(bd.rental)+" cr</td></tr>";
-      h+="<tr><td><b>Net credits paid</b></td><td><b>"+fmt(bd.net)+" cr</b></td></tr>";
+      h+="<tr><td>Gross payout</td><td>"+fmt(bd.gross)+" "+cur()+"</td></tr>";
+      if(bd.upfront)h+="<tr><td>Upfront already banked</td><td>−"+fmt(bd.upfront)+" "+cur()+"</td></tr>";
+      if(bd.rental)h+="<tr><td>Gear hire ("+run.rentPct+"%)</td><td>−"+fmt(bd.rental)+" "+cur()+"</td></tr>";
+      h+="<tr><td><b>Net "+curSys().currencyName+" paid</b></td><td><b>"+fmt(bd.net)+" "+cur()+"</b></td></tr>";
       if(run.flags.loaner_tracker)h+="<tr><td>Loaner strings</td><td>Tracker logged the dive; salvage claim: Reputation −1</td></tr>";
       if(p.gearAdd&&p.gearAdd.length)h+="<tr><td>Gear gained</td><td>"+esc(p.gearAdd.join(", "))+"</td></tr>";
       if(p.gearRemove&&p.gearRemove.length)h+="<tr><td>Gear lost</td><td>"+esc(p.gearRemove.join(", "))+"</td></tr>";
       const repTotal=(p.rep||0)+(run.flags.loaner_tracker?-1:0);
       if(repTotal)h+="<tr><td>Reputation</td><td>"+(repTotal>0?"+":"")+repTotal+"</td></tr>";
-      if(p.debt)h+="<tr><td>Debt change</td><td>+"+fmt(p.debt)+" cr</td></tr>";
+      if(p.debt)h+="<tr><td>Debt change</td><td>+"+fmt(p.debt)+" "+cur()+"</td></tr>";
       if(p.shipDamage)h+="<tr><td>Ship damage</td><td>+"+p.shipDamage+"</td></tr>";
-      h+="<tr><td>Health / Wounds / Stress</td><td>"+run.char.health+" / "+run.char.wounds+" / "+run.char.stress+"</td></tr>";
+      if(p.xp)h+="<tr><td>Experience</td><td>+"+p.xp+" XP (level "+(run.char.level||1)+")</td></tr>";
+      h+="<tr><td>"+(sysOfRun()==="fantasy"?"HP / AC":"Health / Wounds / Stress")+"</td><td>"+(sysOfRun()==="fantasy"?(run.char.health+" / "+(run.char.ac||10)):(run.char.health+" / "+run.char.wounds+" / "+run.char.stress))+"</td></tr>";
       h+="</table>";
       if(p.note)h+="<p class='small'>"+esc(p.note)+"</p>";
       h+="<p class='small'>"+esc(run.char.name)+" the "+esc(run.char.cls)+" · "+run.rolls+" dice rolls · "+run.path.length+" scenes · "+(run.mode==="campaign"?"Campaign — applied to your vault.":"Practice — vault untouched.")+"</p></div>";
-      h+="<button class='choice' id='toport'>⚓ Port downtime — spend the payout</button>";
+      h+="<button class='choice' id='toport'>"+(sysOfRun()==="fantasy"?"🏰 Town downtime — spend the payout":"⚓ Port downtime — spend the payout")+"</button>";
       h+="<button class='choice' id='tolib'>← Module library</button>";
     }
   }else{
@@ -1296,7 +1652,7 @@ function renderScene(){
   h+="<div class='sheet'>"+esc(sheetText(run.char,run.ship))+"</div>";
   app.innerHTML=h;
   const ab=document.getElementById("audiobtn");
-  if(ab)ab.onclick=()=>{ if(sc.audio==="sonar")playSonar(ab); else playClip(ab,AUDIO[sc.audio]); };
+  if(ab)ab.onclick=()=>{ if(sc.audio==="sonar")playSonar(ab); else if(sc.audio==="bell")playBell(ab); else playClip(ab,AUDIO[sc.audio]); };
   app.querySelectorAll(".choice[data-i]").forEach(b=>b.onclick=()=>{
     const c=choices[+b.dataset.i];
     if(c.set)Object.assign(run.flags,c.set);
@@ -1312,12 +1668,12 @@ function renderScene(){
     run=JSON.parse(JSON.stringify(run.checkpoint)); run.checkpoint=null; run.committed=false;
     saveRun(); renderScene(); window.scrollTo(0,0);};
   const rt=document.getElementById("retry"); if(rt)rt.onclick=()=>{
-    const vc=vault.chars.find(c=>c.id===run.charId);
+    const vc=store.systems[sysOfRun()].chars.find(c=>c.id===run.charId);
     if(!vc||vc.dead){run=null;saveRun();renderLibrary();return;}
     const capChoice=run.capChoice,rentPct=run.rentPct;
-    run={moduleId:m.id,charId:vc.id,mode:"practice",scene:m.start,flags:{},path:[],applied:{},rolls:0,
+    run={system:sysOfRun(),moduleId:m.id,charId:vc.id,mode:"practice",scene:m.start,flags:{},path:[],applied:{},rolls:0,
          capChoice:capChoice,rentPct:rentPct,
-         char:JSON.parse(JSON.stringify(vc)),ship:JSON.parse(JSON.stringify(vault.ship)),committed:false};
+         char:JSON.parse(JSON.stringify(vc)),ship:JSON.parse(JSON.stringify(store.systems[sysOfRun()].ship)),committed:false};
     if(capChoice==="loaner")run.flags.loaner_tracker=true;
     if(capChoice==="rent")run.flags.rented_gear=true;
     saveRun(); go(m.start);};
@@ -1350,12 +1706,37 @@ function playSonar(btn){
   setTimeout(()=>{btn.textContent="▶ Play the sonar return";},6500);
 }
 
+/* Drowned bell: low tolls only (98 Hz / 147 Hz harmonics), no high tones. */
+function playBell(btn){
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+  const ctx=btn._ctx||(btn._ctx=new AC()); ctx.resume();
+  function toll(t){
+    [[98,0.30,3.2],[147,0.16,2.4],[196,0.08,1.6]].forEach(([f,g,d])=>{
+      const o=ctx.createOscillator(),gn=ctx.createGain();
+      o.type="sine";o.frequency.value=f;
+      gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(g,t+0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001,t+d);
+      o.connect(gn).connect(ctx.destination);o.start(t);o.stop(t+d+0.1);});
+  }
+  const t=ctx.currentTime+0.05; toll(t); toll(t+2.6);
+  btn.textContent="♪ …the bell tolls under water…";
+  setTimeout(()=>{btn.textContent="▶ Hear the drowned bell";},6000);
+}
+
 /* ================= DICE ================= */
 let pendingCheck=null;
 function openCheck(chk){
   pendingCheck=chk;
   const c=run.char; let target,desc;
-  if(chk.panic){target=c.stress;desc="Roll the Panic Die (one d20). Roll <b>over</b> your Stress ("+c.stress+") to hold it together. A 1 always panics.";}
+  if(chk.d20){
+    const mod=abilityMod((c.abilities||{})[chk.ability]||10);
+    let bonus=mod+(chk.skill&&c.skills.includes(chk.skill)?(c.prof||2):0);
+    if(chk.bonusByClass)for(const k in chk.bonusByClass)if(classMatches(c.cls,k))bonus+=chk.bonusByClass[k];
+    target=chk.dc; chk._bonus=bonus;
+    const adv=chk.adv&&chk.adv.some(k=>classMatches(c.cls,k)); chk._adv=adv;
+    desc="Roll a d20"+(bonus>=0?" + ":" − ")+Math.abs(bonus)+" ("+chk.ability+" "+(mod>=0?"+":"")+mod+(chk.skill&&c.skills.includes(chk.skill)?", "+chk.skill+" proficiency +"+(c.prof||2):"")+") — meet or beat <b>DC "+chk.dc+"</b>."+(adv?" <b>Advantage</b>: roll twice, take the higher.":"")+" A natural 20 always succeeds; a natural 1 always fails.";
+  }
+  else if(chk.panic){target=c.stress;desc="Roll the Panic Die (one d20). Roll <b>over</b> your Stress ("+c.stress+") to hold it together. A 1 always panics.";}
   else{
     const base=chk.stat?c.stats[chk.stat]:c.saves[chk.save];
     let bonus=chk.bonus||0;
@@ -1375,22 +1756,26 @@ function openCheck(chk){
 function resolveRoll(v){
   const chk=pendingCheck; run.rolls++;
   let ok,crit=false;
-  if(chk.panic){ok=v>run.char.stress&&v!==1;}
-  else{ok=v<chk._target;crit=(v%11===0);}
-  let msg="Rolled "+v+" — "+(ok?"SUCCESS":"FAILURE")+(crit?(ok?" · CRITICAL!":" · CRITICAL FAILURE!"):"");
-  if(!chk.panic&&!ok){run.char.stress=Math.min(20,run.char.stress+1);msg+=" · Stress +1";}
-  if(crit&&ok&&!chk.panic){run.char.stress=Math.max(2,run.char.stress-1);msg+=" · Stress −1";}
-  if(crit&&!ok&&!chk.panic){run.char.stress=Math.min(20,run.char.stress+1);msg+=" · Stress +1 more";}
+  if(chk.d20){const total=v+(chk._bonus||0);ok=v===20||(v!==1&&total>=chk._target);crit=(v===20||v===1);
+    var msg="Rolled "+v+" + "+(chk._bonus||0)+" = "+total+" vs DC "+chk._target+" — "+(ok?"SUCCESS":"FAILURE")+(v===20?" · NATURAL 20!":(v===1?" · NATURAL 1!":""));}
+  else if(chk.panic){ok=v>run.char.stress&&v!==1;
+    var msg="Rolled "+v+" — "+(ok?"SUCCESS":"FAILURE");}
+  else{ok=v<chk._target;crit=(v%11===0);
+    var msg="Rolled "+v+" — "+(ok?"SUCCESS":"FAILURE")+(crit?(ok?" · CRITICAL!":" · CRITICAL FAILURE!"):"");
+    if(!ok){run.char.stress=Math.min(20,run.char.stress+1);msg+=" · Stress +1";}
+    if(crit&&ok){run.char.stress=Math.max(2,run.char.stress-1);msg+=" · Stress −1";}
+    if(crit&&!ok){run.char.stress=Math.min(20,run.char.stress+1);msg+=" · Stress +1 more";}}
   document.getElementById("rollout").textContent=msg; bar(); saveRun();
   setTimeout(()=>{document.getElementById("modal").style.display="none";go(ok?chk.success:chk.fail);},1400);
 }
 document.getElementById("rollapp").onclick=()=>{
-  let v=pendingCheck.panic?1+Math.floor(Math.random()*20):1+Math.floor(Math.random()*100);
-  if(pendingCheck._adv&&!pendingCheck.panic)v=Math.min(v,1+Math.floor(Math.random()*100));
+  let v=(pendingCheck.panic||pendingCheck.d20)?1+Math.floor(Math.random()*20):1+Math.floor(Math.random()*100);
+  if(pendingCheck._adv&&pendingCheck.d20)v=Math.max(v,1+Math.floor(Math.random()*20));
+  else if(pendingCheck._adv&&!pendingCheck.panic)v=Math.min(v,1+Math.floor(Math.random()*100));
   resolveRoll(v);};
 document.getElementById("rollown").onclick=()=>{
   const v=parseInt(document.getElementById("rollin").value,10);
-  const max=pendingCheck.panic?20:100;
+  const max=(pendingCheck.panic||pendingCheck.d20)?20:100;
   if(!v||v<1||v>max){document.getElementById("rollout").textContent="Enter a roll from 1 to "+max+".";return;}
   resolveRoll(v);};
 
@@ -1402,11 +1787,11 @@ const SHOP=[
 const UPGRADES=[["Reinforced hull",6000],["Improved sonar array",4500],["Medical bay",8000],["Cargo winch upgrade",3500]];
 function renderPortBlocked(deadChar){
   bar(); const app=document.getElementById("app"); let h="";
-  h+="<h1>Port</h1><div class='sub'>No living character selected.</div>";
-  if(deadChar)h+="<p class='warn'>"+esc(deadChar.name)+" is deceased. The dead don't take shore leave, buy gear, or pay down debt. Pick a living character below, or hire one on — "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" cr) is waiting.</p>";
-  else h+="<p class='warn'>There's no character in the vault to spend anything. Roll or import one first.</p>";
+  h+="<h1>"+curSys().downtime+"</h1><div class='sub'>No living "+curSys().charNoun+" selected.</div>";
+  if(deadChar)h+="<p class='warn'>"+esc(deadChar.name)+" is deceased. The dead don't rest, buy gear, or pay down debt. Pick a living "+curSys().charNoun+" below, or hire one on — "+esc(vault.ship.name)+" (debt "+fmt(vault.ship.debt)+" "+cur()+") is waiting.</p>";
+  else h+="<p class='warn'>There's no "+curSys().charNoun+" in this system's vault to spend anything. Roll or import one first.</p>";
   vault.chars.filter(c=>!c.dead).forEach(c=>{
-    h+="<button class='card' data-living='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr — take them to port</span></button>";
+    h+="<button class='card' data-living='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>"+(store.system==="fantasy"?("HP "+c.health+"/"+c.maxHealth+" · Level "+(c.level||1)+" · "+fmt(c.credits)+" gp"):("Health "+c.health+"/"+c.maxHealth+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr"))+" — take them to "+curSys().downtime.toLowerCase()+"</span></button>";
   });
   h+="<button class='choice' id='pbcreate'>＋ Roll a new character</button>";
   h+="<button class='choice' id='pbimport'>⇩ Import a character</button>";
@@ -1422,6 +1807,8 @@ function renderPortBlocked(deadChar){
   window.scrollTo(0,0);
 }
 function renderPort(fromRun){
+  const effSys=(fromRun&&run)?sysOfRun():store.system;
+  if(effSys==="fantasy"){renderTown(fromRun);return;}
   /* Port acts on the vault in campaign/free mode; on the run copy in practice. */
   const practice=fromRun&&run&&run.mode==="practice";
   if(!practice){const ac=activeChar();if(!ac||ac.dead){renderPortBlocked(ac);return;}}
@@ -1441,7 +1828,7 @@ function renderPort(fromRun){
   UPGRADES.forEach((it,i)=>{h+="<button class='choice' data-up='"+i+"'>"+esc(it[0])+" — "+fmt(it[1])+" cr"+(ship.upgrades.includes(it[0])?"<span class='tag'>installed</span>":"")+"</button>";});
   h+="<h2>Tenders &amp; Ship Capabilities</h2>";
   h+="<p class='small'>Tenders separate from the main ship — submersible, dropship, shuttle. Capabilities open contract types at full payout; without them you rent or take a loaner with strings.</p>";
-  for(const k in CAPABILITIES){const cap=CAPABILITIES[k];const owned=shipCaps(ship).includes(k);
+  for(const k in CAPABILITIES){const cap=CAPABILITIES[k];if(cap.system==="fantasy")continue;const owned=shipCaps(ship).includes(k);
     h+="<button class='choice' data-cap='"+k+"'>"+esc(cap.label)+(cap.tender?" (tender)":"")+" — "+fmt(cap.price)+" cr"+(owned?"<span class='tag'>owned</span>":"<span class='tag'>"+esc(cap.desc)+"</span>")+"</button>";}
   h+="<h2>Debt — "+fmt(ship.debt)+" cr owed</h2>";
   h+="<button class='choice' data-debt='1000'>Pay 1,000 cr</button>";
@@ -1477,18 +1864,71 @@ function renderPort(fromRun){
   window.scrollTo(0,0);
 }
 
+/* ================= TOWN DOWNTIME (fantasy) ================= */
+const TOWN_SHOP=[["Healing potion",50],["Antitoxin",50],["Rope (50 ft)",10],["Shuttered lantern",15],
+ ["Chain shirt",50],["Longsword",15],["Shield",10],["Thieves' tools",25],["Healer's kit",5],["Silvered dagger",100]];
+function renderTown(fromRun){
+  const practice=fromRun&&run&&run.mode==="practice";
+  if(!practice){const ac=activeChar();if(!ac||ac.dead){renderPortBlocked(ac);return;}}
+  const c=practice?run.char:activeChar();
+  const ship=practice?run.ship:vault.ship;
+  bar(); const app=document.getElementById("app"); let h="";
+  h+="<h1>Town</h1><div class='sub'>"+(practice?(run.char.dead?"Practice town rehearsal — "+esc(run.char.name)+" died in the practice run. Spending here is pretend; the vault is untouched and they're alive in it.":"Practice town — spending here is rehearsal only, vault untouched."):"Downtime. Spend the payout before the next quest spends you.")+"</div>";
+  h+="<div class='sheet'>"+esc(sheetText(c,ship))+"</div>";
+  h+="<h2>Inn &amp; Temple</h2>";
+  h+="<button class='choice' data-act='inn'>Inn rest — 5 gp<span class='tag'>Restore HP to full</span></button>";
+  h+="<button class='choice' data-act='temple'>Temple healing — 25 gp<span class='tag'>Restore HP to full and steady your nerve (Reputation unchanged)</span></button>";
+  h+="<button class='choice' data-act='train'>Training yard — 100 gp<span class='tag'>+50 XP toward next level (300 XP = level 2, 900 XP = level 3)</span></button>";
+  h+="<h2>Shop</h2>";
+  TOWN_SHOP.forEach((it,i)=>{h+="<button class='choice' data-shop='"+i+"'>"+esc(it[0])+" — "+fmt(it[1])+" gp"+(c.gear.includes(it[0])?"<span class='tag'>already carried</span>":"")+"</button>";});
+  h+="<h2>Company Gear — "+esc(ship.name)+"</h2>";
+  h+="<p class='small'>Boats, mules, wagons, and climbing gear separate from the company the way tenders separate from a ship. Owning the right gear opens quests at full payout; without it you hire or take a loaner with strings.</p>";
+  h+="<button class='choice' data-act='repair'>Repair company damage — 20 gp<span class='tag'>Current damage: "+ship.damage+"</span></button>";
+  for(const k in CAPABILITIES){const cap=CAPABILITIES[k];if(cap.system!=="fantasy")continue;const owned=shipCaps(ship).includes(k);
+    h+="<button class='choice' data-cap='"+k+"'>"+esc(cap.label)+" — "+fmt(cap.price)+" gp"+(owned?"<span class='tag'>owned</span>":"<span class='tag'>"+esc(cap.desc)+"</span>")+"</button>";}
+  h+="<h2>Debt / Favor Owed — "+fmt(ship.debt)+" gp</h2>";
+  h+="<button class='choice' data-debt='50'>Pay 50 gp</button>";
+  h+="<button class='choice' data-debt='200'>Pay 200 gp</button>";
+  h+="<button class='choice' data-debt='all'>Pay it all off</button>";
+  h+="<h2>Next Quest</h2>";
+  h+="<button class='choice' id='next'>← Module library — pick the next quest</button>";
+  app.innerHTML=h;
+  function spend(n){if(c.credits<n){alert("Not enough gold. You have "+fmt(c.credits)+" gp.");return false;}c.credits-=n;return true;}
+  function done(){if(practice)saveRun();else saveVault();renderTown(fromRun);}
+  app.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.act;
+    if(a==="inn"||a==="temple"){if(c.health>=c.maxHealth){alert("Already at full HP.");return;}if(!spend(a==="inn"?5:25))return;c.health=c.maxHealth;}
+    if(a==="train"){if(!spend(100))return;const before=c.level||1;c.xp=(c.xp||0)+50;const nl=c.xp>=900?3:(c.xp>=300?2:1);
+      if(nl>before){c.level=nl;c.maxHealth+=5;c.health=Math.min(c.maxHealth,c.health+5);alert("Level "+nl+"! Max HP +5.");}else alert("Training done. XP now "+c.xp+".");}
+    if(a==="repair"){if(ship.damage<=0){alert("No company damage.");return;}if(!spend(20))return;ship.damage--;}
+    done();});
+  app.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{const it=TOWN_SHOP[+b.dataset.shop];
+    if(c.gear.includes(it[0])){alert("Already carried.");return;}if(!spend(it[1]))return;c.gear.push(it[0]);done();});
+  app.querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{const k=b.dataset.cap,cap=CAPABILITIES[k];
+    ship.capabilities=shipCaps(ship);
+    if(ship.capabilities.includes(k)){alert("Already owned.");return;}
+    if(!spend(cap.price))return;ship.capabilities.push(k);
+    alert(cap.label+" joins "+ship.name+". Quests needing it now pay in full.");done();});
+  app.querySelectorAll("[data-debt]").forEach(b=>b.onclick=()=>{
+    let n=b.dataset.debt==="all"?ship.debt:Math.min(+b.dataset.debt,ship.debt);
+    if(n<=0){alert("Nothing owed. Enjoy it.");return;}if(!spend(n))return;ship.debt-=n;done();});
+  document.getElementById("next").onclick=()=>{if(fromRun){run=null;saveRun();}renderLibrary();};
+  window.scrollTo(0,0);
+}
+
 /* ================= VAULT ================= */
 function renderVault(){
   bar(); const app=document.getElementById("app"); let h="";
   const living=livingChars(), fallen=fallenChars();
   if(vaultTab==="fallen"&&!fallen.length)vaultTab="living";
-  h+="<h1>Vault</h1><div class='sub'>Your crew and ship, carried between modules. Bring existing characters in; take them back out to the table.</div>";
+  h+="<h1>Vault — "+esc(curSys().name)+"</h1><div class='sub'>"+(store.system==="fantasy"?"Your heroes and company, carried between quests.":"Your crew and ship, carried between modules.")+" Bring existing "+curSys().charNoun+"s in; take them back out to the table. Each system keeps its own vault — heroes never crew a salvage boat, and divers never ring bells.</div>";
+  h+=systemTabs();
   h+="<div class='row'>";
   h+="<button class='choice' id='tabliving'"+(vaultTab==="living"?" style='border-color:#7fd4c1'":"")+">Living ("+living.length+")</button>";
   h+="<button class='choice' id='tabfallen'"+(vaultTab==="fallen"?" style='border-color:#7fd4c1'":"")+">Fallen ("+fallen.length+")</button>";
   h+="</div>";
   if(vaultTab==="fallen"){
-    h+="<h2>The Fallen</h2><p class='small'>Memorial records. They can't run contracts or use the port — but their sheets export, for the table and for the record.</p>";
+    h+="<h2>The Fallen</h2><p class='small'>Memorial records. They can't run jobs or use "+curSys().downtime.toLowerCase()+" downtime — but their sheets export, for the table and for the record.</p>";
     if(!fallenId||!fallen.find(c=>c.id===fallenId))fallenId=fallen.length?fallen[0].id:null;
     fallen.forEach(c=>{
       h+="<button class='card"+(c.id===fallenId?" sel":"")+"' data-fallen='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+" (DECEASED)<span class='meta'>"+(c.death?esc(c.death.module)+" — "+esc(c.death.ending)+" · ":"")+"Final Stress "+c.stress+" · "+fmt(c.death?c.death.creditsLost:c.credits)+" cr lost</span></button>";
@@ -1499,7 +1939,7 @@ function renderVault(){
       h+="<div class='sheet'>"+esc(sheetText(fc,vault.ship))+"</div>";
       h+="<label>Copyable memorial sheet:</label>";
       h+="<textarea id='exporttext' readonly>"+esc(sheetText(fc,vault.ship))+"</textarea>";
-      h+="<label>Save code — whole vault, fallen included:</label>";
+      h+="<label>Save code — whole vault (both systems), fallen included:</label>";
       h+="<textarea id='exportcode' readonly>"+esc(encodeVault())+"</textarea>";
       h+="<button class='choice' id='delfallen'>Delete this memorial record</button>";
     }
@@ -1514,23 +1954,23 @@ function renderVault(){
       vault.chars=vault.chars.filter(c=>c.id!==fallenId);fallenId=null;fixActive();saveVault();renderVault();};
   }else{
     fixActive();
-    h+="<h2>Characters</h2>";
-    if(!living.length)h+="<p class='warn'>No living character. The fallen are in the Fallen tab. Hire somebody on:</p>";
+    h+="<h2>"+(store.system==="fantasy"?"Heroes":"Characters")+"</h2>";
+    if(!living.length)h+="<p class='warn'>No living "+curSys().charNoun+". The fallen are in the Fallen tab. Hire somebody on:</p>";
     living.forEach(c=>{
-      h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>Health "+c.health+"/"+c.maxHealth+" · Wounds "+c.wounds+"/"+c.maxWounds+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr</span></button>";
+      h+="<button class='card"+(c.id===vault.activeId?" sel":"")+"' data-char='"+c.id+"'><b>"+esc(c.name)+"</b> — "+esc(c.cls)+"<span class='meta'>"+(store.system==="fantasy"?("Level "+(c.level||1)+" · HP "+c.health+"/"+c.maxHealth+" · AC "+(c.ac||10)+" · XP "+(c.xp||0)+" · "+fmt(c.credits)+" gp"):("Health "+c.health+"/"+c.maxHealth+" · Wounds "+c.wounds+"/"+c.maxWounds+" · Stress "+c.stress+" · "+fmt(c.credits)+" cr"))+"</span></button>";
     });
-    h+="<button class='choice' id='newchar'>＋ Roll a new character</button>";
-    h+="<button class='choice' id='importchar'>⇩ Import an existing character (by hand)</button>";
-    if(living.length)h+="<button class='choice' id='delchar'>Delete selected character</button>";
-    h+="<h2>Ship</h2><div class='sheet'>"+esc(sheetText(activeChar(),vault.ship).split("\n").slice(-4).join("\n"))+"</div>";
-    h+="<button class='choice' id='editship'>Edit ship (name, type, upgrades, capabilities, tenders, damage, debt)</button>";
+    h+="<button class='choice' id='newchar'>＋ Roll a new "+curSys().charNoun+"</button>";
+    h+="<button class='choice' id='importchar'>⇩ Import an existing "+curSys().charNoun+" (by hand)</button>";
+    if(living.length)h+="<button class='choice' id='delchar'>Delete selected "+curSys().charNoun+"</button>";
+    h+="<h2>"+curSys().assetName+"</h2><div class='sheet'>"+esc(sheetText(activeChar(),vault.ship).split("\n").slice(-4).join("\n"))+"</div>";
+    h+="<button class='choice' id='editship'>Edit "+curSys().assetName.toLowerCase()+" (name, type, upgrades, "+(store.system==="fantasy"?"company gear":"capabilities, tenders")+", damage, debt)</button>";
     h+="<h2>Export</h2>";
-    h+="<label>Copyable character + ship sheet (paste anywhere, take it back to the table):</label>";
+    h+="<label>Copyable "+curSys().charNoun+" + "+curSys().assetName.toLowerCase()+" sheet (paste anywhere, take it back to the table):</label>";
     h+="<textarea id='exporttext' readonly>"+esc(sheetText(activeChar(),vault.ship))+"</textarea>";
-    h+="<label>Save code — whole vault, one block. Paste it into any copy of the app to restore:</label>";
+    h+="<label>Save code — whole vault (both systems, fallen included), one block. Paste it into any copy of the app to restore:</label>";
     h+="<textarea id='exportcode' readonly>"+esc(encodeVault())+"</textarea>";
     h+="<h2>Import by Code</h2>";
-    h+="<label>Paste a save code (replaces the current vault):</label>";
+    h+="<label>Paste a save code (replaces the whole vault, both systems; old sci-fi-only codes still work):</label>";
     h+="<textarea id='importcode'></textarea>";
     h+="<button class='choice' id='doimport'>Import save code</button>";
     h+="<button class='choice' id='back'>← Library</button>";
@@ -1547,20 +1987,23 @@ function renderVault(){
       if(!livingChars().length&&vault.chars.length)vault.activeId=vault.chars[0].id;
       saveVault();renderVault();};
     document.getElementById("doimport").onclick=()=>{
-      try{const v=decodeVault(document.getElementById("importcode").value.trim());
-        if(!v.chars||!v.chars.length||!v.ship)throw new Error("bad");
-        if(!confirm("Replace the current vault with the imported one?"))return;
-        vault=v;vault.ship=normalizeShip(vault.ship);fixActive();saveVault();alert("Vault imported.");renderVault();
+      try{const raw=decodeVault(document.getElementById("importcode").value.trim());
+        if(!raw||(!raw.systems&&!raw.chars))throw new Error("bad");
+        if(!confirm("Replace the whole vault (both systems) with the imported one?"))return;
+        store=migrateStore(raw);vault=store.systems[store.system];fixActive();saveVault();alert("Vault imported.");renderVault();
       }catch(e){alert("That code didn't read. Check the whole block was pasted.");}};
   }
+  bindSystemTabs();
   document.getElementById("tabliving").onclick=()=>{vaultTab="living";renderVault();};
   document.getElementById("tabfallen").onclick=()=>{vaultTab="fallen";renderVault();};
   document.getElementById("back").onclick=renderLibrary;
   window.scrollTo(0,0);
 }
-function encodeVault(){return btoa(unescape(encodeURIComponent(JSON.stringify(vault))));}
+function encodeVault(){store.systems[store.system]=vault;return btoa(unescape(encodeURIComponent(JSON.stringify(store))));}
 function decodeVault(s){return JSON.parse(decodeURIComponent(escape(atob(s))));}
+let createFClass="Fighter", createFChar=null;
 function renderCreate(){
+  if(store.system==="fantasy")return renderCreateFantasy();
   bar(); const app=document.getElementById("app"); let h="";
   h+="<h1>New Character</h1><div class='sub'>Pick a role. Attributes roll 2d10+25, saves 2d10+10, then role mods apply. Reroll freely.</div>";
   for(const role in ROLES){const r=ROLES[role];
@@ -1582,8 +2025,32 @@ function renderCreate(){
   document.getElementById("back").onclick=renderVault;
   window.scrollTo(0,0);
 }
+function renderCreateFantasy(){
+  bar(); const app=document.getElementById("app"); let h="";
+  if(!createFChar)createFChar=rollFantasyChar(createFClass);
+  h+="<h1>New Hero</h1><div class='sub'>Pick a class. Abilities roll 4d6 drop the lowest, best roll into the class's prime ability. HP from class hit die + CON modifier. Reroll freely.</div>";
+  for(const cls in FCLASSES){const r=FCLASSES[cls];
+    h+="<button class='card"+(createFClass===cls?" sel":"")+"' data-fclass='"+cls+"'><b>"+cls+"</b> — "+r.desc+"<span class='meta'>Hit die d"+r.hitDie+" · Skills: "+r.skills.join(", ")+" · Gear: "+r.gear.join(", ")+"</span></button>";}
+  h+="<div class='sheet'>"+esc(sheetText(Object.assign({},createFChar,{name:createFChar.name||"(unnamed)"}),vault.ship))+"</div>";
+  h+="<button class='choice' id='freroll'>🎲 Reroll abilities</button>";
+  h+="<label>Name:</label><input id='fnamein' maxlength='30' value='"+esc(createFChar.name||"")+"'>";
+  h+="<button class='choice' id='fsavechar'>Add to vault</button>";
+  h+="<button class='choice' id='back'>← Vault</button>";
+  app.innerHTML=h;
+  app.querySelectorAll("[data-fclass]").forEach(b=>b.onclick=()=>{createFClass=b.dataset.fclass;
+    const n=document.getElementById("fnamein").value;createFChar=rollFantasyChar(createFClass);createFChar.name=n;renderCreateFantasy();});
+  document.getElementById("freroll").onclick=()=>{const n=document.getElementById("fnamein").value;
+    createFChar=rollFantasyChar(createFClass);createFChar.name=n;renderCreateFantasy();};
+  document.getElementById("fsavechar").onclick=()=>{
+    createFChar.name=document.getElementById("fnamein").value.trim()||"Unnamed";
+    vault.chars.push(createFChar);vault.activeId=createFChar.id;vaultTab="living";saveVault();
+    createFChar=rollFantasyChar(createFClass);renderVault();};
+  document.getElementById("back").onclick=renderVault;
+  window.scrollTo(0,0);
+}
 function num(id,def){const v=parseInt(document.getElementById(id).value,10);return isNaN(v)?def:v;}
 function renderImport(){
+  if(store.system==="fantasy")return renderImportFantasy();
   bar(); const app=document.getElementById("app");
   app.innerHTML="<h1>Import Character</h1><div class='sub'>Type in an existing character exactly as they stand — scars, credits, gear and all. Role/class is free text: your table's word for it.</div>"+
   "<label>Name</label><input id='i_name' maxlength='30'>"+
@@ -1597,7 +2064,7 @@ function renderImport(){
   "<div style='height:12px'></div><button class='choice' id='saveimport'>Add imported character to vault</button>"+
   "<button class='choice' id='back'>← Vault</button>";
   document.getElementById("saveimport").onclick=()=>{
-    const c={id:uid(),name:document.getElementById("i_name").value.trim()||"Unnamed",
+    const c={id:uid(),system:"scifi",name:document.getElementById("i_name").value.trim()||"Unnamed",
       cls:document.getElementById("i_cls").value.trim()||"Crew",dead:false,
       stats:{STR:num("i_STR",40),SPD:num("i_SPD",40),INT:num("i_INT",40),COM:num("i_COM",40)},
       saves:{Sanity:num("i_Sanity",30),Fear:num("i_Fear",30),Body:num("i_Body",30)},
@@ -1609,23 +2076,54 @@ function renderImport(){
   document.getElementById("back").onclick=renderVault;
   window.scrollTo(0,0);
 }
+function renderImportFantasy(){
+  bar(); const app=document.getElementById("app");
+  app.innerHTML="<h1>Import Hero</h1><div class='sub'>Type in an existing hero exactly as they stand — level, XP, gold, gear and all. Class is free text: your table's word for it.</div>"+
+  "<label>Name</label><input id='i_name' maxlength='30'>"+
+  "<label>Class (free text)</label><input id='i_cls' maxlength='30' placeholder='e.g. Fighter, Rogue, Cleric, Wizard…'>"+
+  "<div class='row'><div><label>STR</label><input id='i_STR' type='number' value='14'></div><div><label>DEX</label><input id='i_DEX' type='number' value='12'></div><div><label>CON</label><input id='i_CON' type='number' value='13'></div></div>"+
+  "<div class='row'><div><label>INT</label><input id='i_INT' type='number' value='11'></div><div><label>WIS</label><input id='i_WIS' type='number' value='12'></div><div><label>CHA</label><input id='i_CHA' type='number' value='10'></div></div>"+
+  "<div class='row'><div><label>HP</label><input id='i_health' type='number' value='12'></div><div><label>Max HP</label><input id='i_maxHealth' type='number' value='12'></div><div><label>AC</label><input id='i_ac' type='number' value='15'></div></div>"+
+  "<div class='row'><div><label>Level</label><input id='i_level' type='number' value='1'></div><div><label>XP</label><input id='i_xp' type='number' value='0'></div><div><label>Proficiency</label><input id='i_prof' type='number' value='2'></div></div>"+
+  "<div class='row'><div><label>Gold (gp)</label><input id='i_credits' type='number' value='50'></div><div><label>Reputation</label><input id='i_rep' type='number' value='0'></div></div>"+
+  "<label>Skills (comma separated)</label><input id='i_skills' placeholder='Athletics, Stealth'>"+
+  "<label>Gear (comma separated)</label><input id='i_gear' placeholder='longsword, shield, rope'>"+
+  "<div style='height:12px'></div><button class='choice' id='saveimport'>Add imported hero to vault</button>"+
+  "<button class='choice' id='back'>← Vault</button>";
+  document.getElementById("saveimport").onclick=()=>{
+    const abilities={STR:num("i_STR",10),DEX:num("i_DEX",10),CON:num("i_CON",10),INT:num("i_INT",10),WIS:num("i_WIS",10),CHA:num("i_CHA",10)};
+    const c={id:uid(),system:"fantasy",name:document.getElementById("i_name").value.trim()||"Unnamed",
+      cls:document.getElementById("i_cls").value.trim()||"Adventurer",dead:false,
+      abilities:abilities,ac:num("i_ac",10),level:num("i_level",1),xp:num("i_xp",0),prof:num("i_prof",2),
+      stats:{STR:abilities.STR,SPD:abilities.DEX,INT:abilities.INT,COM:abilities.STR},
+      saves:{Sanity:10+abilityMod(abilities.WIS),Fear:10+abilityMod(abilities.WIS),Body:10+abilityMod(abilities.CON)},
+      health:num("i_health",10),maxHealth:num("i_maxHealth",10),wounds:0,maxWounds:1,stress:2,
+      credits:num("i_credits",0),rep:num("i_rep",0),
+      skills:document.getElementById("i_skills").value.split(",").map(x=>x.trim()).filter(Boolean),
+      gear:document.getElementById("i_gear").value.split(",").map(x=>x.trim()).filter(Boolean)};
+    vault.chars.push(c);vault.activeId=c.id;vaultTab="living";saveVault();renderVault();};
+  document.getElementById("back").onclick=renderVault;
+  window.scrollTo(0,0);
+}
 function renderShip(){
   bar(); const s=vault.ship; const app=document.getElementById("app");
-  app.innerHTML="<h1>Edit Ship</h1><div class='sub'>Bring your existing ship along — name, damage, upgrades, and the debt that keeps you working.</div>"+
-  "<label>Ship name</label><input id='s_name' value='"+esc(s.name)+"'>"+
+  const fantasy=store.system==="fantasy";
+  app.innerHTML="<h1>Edit "+curSys().assetName+"</h1><div class='sub'>"+(fantasy?"Bring your existing company along — name, gear, and the favor you owe.":"Bring your existing ship along — name, damage, upgrades, and the debt that keeps you working.")+"</div>"+
+  "<label>"+curSys().assetName+" name</label><input id='s_name' value='"+esc(s.name)+"'>"+
   "<label>Type</label><input id='s_type' value='"+esc(s.type)+"'>"+
   "<label>Upgrades (comma separated)</label><input id='s_up' value='"+esc(s.upgrades.join(", "))+"'>"+
-  "<label>Capabilities &amp; tenders owned</label>"+
-  Object.keys(CAPABILITIES).map(k=>"<label style='display:block;font-weight:normal'><input type='checkbox' data-capchk='"+k+"' style='width:auto'"+(shipCaps(s).includes(k)?" checked":"")+"> "+esc(CAPABILITIES[k].label)+(CAPABILITIES[k].tender?" (tender)":"")+"</label>").join("")+
-  "<div class='row'><div><label>Hull damage</label><input id='s_damage' type='number' value='"+s.damage+"'></div>"+
-  "<div><label>Debt (credits)</label><input id='s_debt' type='number' value='"+s.debt+"'></div></div>"+
-  "<div style='height:12px'></div><button class='choice' id='saveship'>Save ship</button>"+
+  "<label>"+(fantasy?"Company gear owned":"Capabilities &amp; tenders owned")+"</label>"+
+  Object.keys(CAPABILITIES).filter(k=>fantasy?CAPABILITIES[k].system==="fantasy":CAPABILITIES[k].system!=="fantasy").map(k=>"<label style='display:block;font-weight:normal'><input type='checkbox' data-capchk='"+k+"' style='width:auto'"+(shipCaps(s).includes(k)?" checked":"")+"> "+esc(CAPABILITIES[k].label)+(CAPABILITIES[k].tender&&!fantasy?" (tender)":"")+"</label>").join("")+
+  "<div class='row'><div><label>"+(fantasy?"Company damage":"Hull damage")+"</label><input id='s_damage' type='number' value='"+s.damage+"'></div>"+
+  "<div><label>"+(fantasy?"Debt / favor owed (gp)":"Debt (credits)")+"</label><input id='s_debt' type='number' value='"+s.debt+"'></div></div>"+
+  "<div style='height:12px'></div><button class='choice' id='saveship'>Save "+curSys().assetName.toLowerCase()+"</button>"+
   "<button class='choice' id='back'>← Vault</button>";
   document.getElementById("saveship").onclick=()=>{
     vault.ship=normalizeShip({name:document.getElementById("s_name").value.trim()||"Unnamed Ship",
       type:document.getElementById("s_type").value.trim()||"Ship",
       upgrades:document.getElementById("s_up").value.split(",").map(x=>x.trim()).filter(Boolean),
-      capabilities:Array.from(document.querySelectorAll("[data-capchk]:checked")).map(x=>x.dataset.capchk),
+      capabilities:shipCaps(s).filter(k=>fantasy?CAPABILITIES[k]&&CAPABILITIES[k].system!=="fantasy":CAPABILITIES[k]&&CAPABILITIES[k].system==="fantasy")
+        .concat(Array.from(document.querySelectorAll("[data-capchk]:checked")).map(x=>x.dataset.capchk)),
       damage:num("s_damage",0),debt:num("s_debt",0)});
     saveVault();renderVault();};
   document.getElementById("back").onclick=renderVault;
