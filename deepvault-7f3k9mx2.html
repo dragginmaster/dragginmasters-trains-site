@@ -69,7 +69,7 @@
 const ORIGINAL_MODULE = {
   id:"what-the-tide-keeps",
   title:"What the Tide Keeps",
-  hook:"Recover a data core from a sunken city before the storm tide closes over it. Something down there answers sonar.",
+  hook:"A contract on an ocean world: recover a data core from a sunken city before the storm tide closes over it. Something down there answers sonar.",
   length:"60–90 min",
   crew:"1 character, any role — rookies fine, divers shine",
   payoutRange:"0–18,000 cr",
@@ -83,12 +83,12 @@ const ORIGINAL_MODULE = {
 start:{title:"What the Tide Keeps",text:[
  "Pelagos is an ocean with one city in it, and the city is at the bottom.",
  "Vesper Deep was a research arcology — nine thousand people living in stacked rings under forty meters of black water, studying the storm tides that roll across this world like slow mountains. Eleven years ago a tide came in wrong. The rings flooded deck by deck. The evacuation lifts took who they could.",
- "You are crew on a salvage boat riding the swell above the drowned city, and somebody is paying you to go down and bring something up.",
+ "You came to Pelagos for a contract. Your ship — a small space freighter with a light salvage rig, built for cargo and wreck-cutting, not for diving an ocean — holds orbit above the weather. Down here the job runs off a chartered surface boat riding the swell above the drowned city, and somebody is paying you to go down and bring something up.",
  {sys:"How to play: read the scene, tap a choice. Sometimes the story asks for a dice roll — d100, roll under your number. Roll in the app, or roll your own real dice and enter the result. Failed rolls cost Strain, air, or blood — never progress. Your run saves automatically. Every ending pays out in exact credits."}],
  choices:[{label:"Take the contract briefing",to:"contract"}]},
 
 contract:{title:"The Contract",text:[
- "The Meridian Combine's agent doesn't come aboard. She talks from a screen bolted to your boat's cabin wall, dry and warm somewhere with a floor that doesn't move.",
+ "The Meridian Combine's agent doesn't come down to the surface. She talks from a screen bolted to the surface boat's cabin wall, dry and warm somewhere with a floor that doesn't move.",
  "“Vesper Deep's command ring. Deck nine. There's a data core in the vault — the arcology's full operational record. Recover it intact, deliver it to our recovery ship, and the Combine pays eighteen thousand credits. The storm tide window opens in six hours and closes in nine. After that, the currents over the city will tear a boat apart, and the core stays down another season.”",
  "“One condition. The core is Combine property. You don't open it, you don't copy it, you don't sell it. Questions?”"],
  choices:[
@@ -104,7 +104,7 @@ ask_core:{title:"Combine Property",text:[
 
 ask_tide:{title:"The Window",text:[
  "“The storm tide is a wall of water two hundred kilometers wide,” she says. “When it passes over Vesper Deep, the pressure surge shoves the whole city sideways. Doors jam. Decks shift. Anything not bolted down goes for a ride. You dive in the slack before it arrives, you're out before it hits, or you wait out the season on the bottom.”",
- "Your boat's sonar operator — old Tam, who's run salvage on Pelagos for thirty years — mutters from the doorway: “And mind the echoes down there. City's full of air pockets and old machinery. Sometimes the sonar comes back… talkative.”"],
+ "The surface boat's sonar operator — old Tam, a Pelagos local who's run salvage here for thirty years, hired with the boat — mutters from the doorway: “And mind the echoes down there. City's full of air pockets and old machinery. Sometimes the sonar comes back… talkative.”"],
  choices:[{label:"Prep the dive",to:"prep",set:{tide_briefed:true}}]},
 
 ask_pay_ok:{title:"Terms",text:[
@@ -119,7 +119,7 @@ ask_pay_fail:{title:"Terms",text:[
  choices:[{label:"Prep the dive",to:"prep"}]},
 
 prep:{title:"Prep",text:[
- "Your hardsuit hangs in the dive locker: armored shell, helmet lamp, four hours of air, thruster pack for the swim between decks. The boat can carry one extra piece of kit down the tether for you. Choose well — the city doesn't lend tools."],
+ "Your hardsuit hangs in the surface boat's dive locker: armored shell, helmet lamp, four hours of air, thruster pack for the swim between decks. The boat can carry one extra piece of kit down the tether for you. Choose well — the city doesn't lend tools."],
  choices:[
   {label:"Extra air bottles (+2 hours)",to:"x_boat_deck",set:{extra_air:true}},
   {label:"Sonar decoy — a pinger that draws attention away",to:"x_boat_deck",set:{decoy:true}},
@@ -507,7 +507,7 @@ ending_death:{title:"The Watch",text:[
 /* ---------- ACT 1: THE BOAT ---------- */
 
 x_boat_deck:{title:"On Deck",text:[
- "The kit goes down the tether ahead of you, and for a while there is nothing to do but stand on a rolling deck in a half-sealed hardsuit and watch the swell breathe. Pelagos has no horizon today — just grey water folding into grey sky, and your boat riding the fold, and somewhere under all of it a city that used to have weather of its own.",
+ "The kit goes down the tether ahead of you, and for a while there is nothing to do but stand on a rolling deck in a half-sealed hardsuit and watch the swell breathe. Pelagos has no horizon today — just grey water folding into grey sky, and the chartered boat riding the fold, your freighter somewhere above the grey, and under all of it a city that used to have weather of its own.",
  "Tam works the winch with the ease of a man who has done it ten thousand times and trusts it exactly as far as he can throw it. “Suit check, then comms check, then you go visit the drowned,” he says. “In that order. The sea respects order. It's everything else it eats.”",
  {sys:"Tide window: ~8.5 hours of slack. The window opens soon and closes hard."}],
  choices:[
@@ -546,7 +546,7 @@ x_boat_suit_fail:{title:"Amber Board",text:[
  choices:[{label:"To the rail. The window won't wait.",to:"x_boat_rivals_sighted",set:{suit_checked:true}}]},
 
 x_boat_rivals_sighted:{title:"Company",text:[
- "Half a kilometer off, through a tear in the rain, another salvage boat is holding station over the city — low, black, running lights off in weather that wants them on. A figure on its deck watches your boat through optics, unhurried. Then the rain closes and they're a rumor again.",
+ "Half a kilometer off, through a tear in the rain, another salvage boat is holding station over the city — low, black, running lights off in weather that wants them on. A figure on its deck watches your surface boat through optics, unhurried. Then the rain closes and they're a rumor again.",
  "“Voss,” Tam says, flat. “Sera Voss and her diver Pell. Independent, same as us, hungrier than us. Combine must have shopped the contract around before they settled, or Voss smells money the way gulls smell fish.” He spits over the rail. “If you meet them down there, remember: salvage law says first hand on the prize owns the claim. Everything else is negotiation or weather.”"],
  choices:[
   {label:"Hail them. Professionals talk.",to:"x_boat_inspector"},
@@ -4028,7 +4028,7 @@ const ROLES = {
     mods:"+10 Reflex · +10 Toughness · +20 Guts · +1 Max Wounds",
     skills:["Diving","Athletics","Zero-G"],gear:["hardsuit","thruster pack","lamp","knife","radio","patch kit"],maxWounds:3,
     apply:c=>{c.stats.SPD+=10;c.saves.Body+=10;c.saves.Fear+=20;}},
-  "Salvage Tech":{desc:"Mechanic and cutter. A little of everything — keeps the boat and the crew alive.",
+  "Salvage Tech":{desc:"Mechanic and cutter. A little of everything — keeps the ship and the crew alive.",
     mods:"+5 all attributes · +10 all saves",
     skills:["Industrial Equipment","Jury-Rigging","Salvage"],gear:["hardsuit","toolset","crowbar","lamp","patch kit","radio","cutting torch"],maxWounds:2,
     apply:c=>{for(const k in c.stats)c.stats[k]+=5;for(const k in c.saves)c.saves[k]+=10;}},
@@ -4206,7 +4206,7 @@ function requirementLine(mod,ship){
   return "Needs: "+mod.requires.label+(met?(fantasy?" — your company has it ✓ full payout.":" — your ship has it ✓ full payout.")
     :(fantasy?" — your company lacks it: hire, take a loaner, or buy in town.":" — your ship lacks it: rent, take a loaner, or buy at port."));
 }
-function defaultShip(){return{name:"MV Lanternfish",type:"Salvage boat",upgrades:["sonar array","dive tether winch"],capabilities:[],damage:0,debt:45000};}
+function defaultShip(){return{name:"MV Lanternfish",type:"Small space freighter with light salvage capabilities",upgrades:["sensor array","grapple tether winch"],capabilities:[],damage:0,debt:45000};}
 function defaultVault(){const c=rollChar("Salvage Tech");c.name="Bob";return{chars:[c],activeId:c.id,ship:defaultShip()};}
 
 /* ================= STATE ================= */
@@ -4714,7 +4714,7 @@ const SHOP=[
  ["Stimpak",300],["Medkit",800],["Patch kit",250],["Cutting torch",1200],
  ["Sonar decoy",900],["Extra air bottles",600],["Armored hardsuit plating",2500],
  ["Revolver (6)",1500],["Scanner",1800],["Tide-chart archive (Vesper Deep)",4000]];
-const UPGRADES=[["Reinforced hull",6000],["Improved sonar array",4500],["Medical bay",8000],["Cargo winch upgrade",3500]];
+const UPGRADES=[["Reinforced hull",6000],["Improved sensor array",4500],["Medical bay",8000],["Cargo winch upgrade",3500]];
 function renderPortBlocked(deadChar){
   bar(); const app=document.getElementById("app"); let h="";
   h+="<h1>"+curSys().downtime+"</h1><div class='sub'>No living "+curSys().charNoun+" selected.</div>";
@@ -4851,7 +4851,7 @@ function renderVault(){
   bar(); const app=document.getElementById("app"); let h="";
   const living=livingChars(), fallen=fallenChars();
   if(vaultTab==="fallen"&&!fallen.length)vaultTab="living";
-  h+="<h1>Vault — "+esc(curSys().name)+"</h1><div class='sub'>"+(store.system==="fantasy"?"Your heroes and company, carried between quests.":"Your crew and ship, carried between modules.")+" Bring existing "+curSys().charNoun+"s in; take them back out to the table. Each system keeps its own vault — heroes never crew a salvage boat, and divers never ring bells.</div>";
+  h+="<h1>Vault — "+esc(curSys().name)+"</h1><div class='sub'>"+(store.system==="fantasy"?"Your heroes and company, carried between quests.":"Your crew and ship, carried between modules.")+" Bring existing "+curSys().charNoun+"s in; take them back out to the table. Each system keeps its own vault — heroes never crew a starship, and divers never ring bells.</div>";
   h+=systemTabs();
   h+="<div class='row'>";
   h+="<button class='choice' id='tabliving'"+(vaultTab==="living"?" style='border-color:#7fd4c1'":"")+">Living ("+living.length+")</button>";
