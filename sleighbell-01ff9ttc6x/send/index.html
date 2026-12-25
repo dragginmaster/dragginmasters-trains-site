@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Send to Players — Deck 25</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0b0d10; color:#f4ead8;
+    font-family:system-ui,-apple-system,Segoe UI,sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:rgba(11,13,16,.96);
+    border-bottom:1px solid #3a2f22; padding:14px 16px 10px; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  header p { margin:0; color:#c9bda6; font-size:14px; line-height:1.4; }
+  nav { display:flex; gap:8px; margin-top:12px; }
+  nav a { color:#f4ead8; text-decoration:none; border:1px solid #6b5836;
+    border-radius:999px; padding:8px 14px; font-weight:650; }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  h2 { margin:26px 0 6px; font-size:22px; }
+  .sub { color:#c9bda6; margin:0 0 14px; line-height:1.45; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .card, .secret { background:#15181d; border:1px solid #38312a; border-radius:14px; overflow:hidden; }
+  .card img { width:100%; height:190px; object-fit:contain; background:#050607; display:block; }
+  .card-body { padding:13px; }
+  h3 { margin:0 0 4px; font-size:18px; }
+  .card p { margin:0 0 12px; color:#c9bda6; font-size:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+  button, .button { appearance:none; border:1px solid #8a6d35; background:#7a1f1f; color:#fff;
+    border-radius:10px; padding:11px 13px; font:inherit; font-weight:700; cursor:pointer;
+    text-decoration:none; min-height:44px; display:inline-flex; align-items:center; }
+  button.secondary, .button { background:#22262e; color:#f4ead8; }
+  button:active, .button:active { transform:translateY(1px); }
+  .secret { padding:14px; margin-bottom:14px; }
+  label { display:block; font-size:13px; font-weight:700; color:#c9bda6; margin:0 0 6px; }
+  input, textarea { width:100%; border:1px solid #4a4236; border-radius:10px;
+    background:#0e1013; color:#fff; font:inherit; padding:11px; margin-bottom:11px; }
+  textarea { min-height:104px; resize:vertical; line-height:1.45; }
+  .secret .row { margin-top:2px; }
+  .note { color:#a99f8d; font-size:13px; line-height:1.45; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px);
+    background:#f4ead8; color:#17120c; padding:11px 16px; border-radius:999px; font-weight:750;
+    opacity:0; pointer-events:none; transition:.18s ease; z-index:20; box-shadow:0 8px 30px #0009; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Send to Players</h1>
+  <p>Your control page only. Art buttons send one image link. Secret buttons copy only the message text — no label, no instructions, nothing extra.</p>
+  <nav><a href="#art">Art</a><a href="#secrets">Secret messages</a><a href="../">Soundboard</a></nav>
+</header>
+<main>
+  <section id="art">
+    <h2>Art reveals</h2>
+    <p class="sub">Copy link or Share sends a single full-screen image page. There is no gallery or next button on the player's side.</p>
+    <div class="grid">
+
+    <article class="card">
+      <img src="../art/Intro-What-Hell-Is-This.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Intro card</h3>
+        <p>Opening reveal</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/intro-card/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/intro-card/" data-share-title="Intro card">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/intro-card/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Player-Map.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Player map</h3>
+        <p>Send when they can study the deck</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/player-map/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/player-map/" data-share-title="Player map">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/player-map/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Poster.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Little Helpers Must poster</h3>
+        <p>Locker room / rules reveal</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/poster/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/poster/" data-share-title="Little Helpers Must poster">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/poster/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Blinker.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Blinker</h3>
+        <p>Observation Suite</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/blinker/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/blinker/" data-share-title="Blinker">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/blinker/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Vixen.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Vixen</h3>
+        <p>Candy Factory</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/vixen/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/vixen/" data-share-title="Vixen">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/vixen/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Prancer.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Prancer</h3>
+        <p>Workshop and Packing</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/prancer/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/prancer/" data-share-title="Prancer">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/prancer/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/William.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>William</h3>
+        <p>Dining Room</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/william/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/william/" data-share-title="William">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/william/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Snowman_Figure.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Snowman</h3>
+        <p>Barracks</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/snowman/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/snowman/" data-share-title="Snowman">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/snowman/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Mr_Claws_Figure.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Mr Claws</h3>
+        <p>First full reveal</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/mr-claws/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/mr-claws/" data-share-title="Mr Claws">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/mr-claws/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="../art/Mr-Claws-Claw-Booklet-Art.png" alt="" loading="lazy">
+      <div class="card-body">
+        <h3>Mr Claws — claws</h3>
+        <p>Close-up / attack reveal</p>
+        <div class="row">
+          <button type="button" data-copy="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/mr-claws-claws/">Copy link</button>
+          <button type="button" data-share-url="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/mr-claws-claws/" data-share-title="Mr Claws — claws">Share</button>
+          <a class="button" href="https://dragginmasterstrains.com/sleighbell-01ff9ttc6x/art-view/mr-claws-claws/" target="_blank" rel="noopener">Preview</a>
+        </div>
+      </div>
+    </article>
+    </div>
+  </section>
+
+  <section id="secrets">
+    <h2>Secret messages</h2>
+    <p class="sub">Write the context for yourself in the top box. Write the exact player message underneath. <b>Copy message</b> and <b>Share message</b> use only that exact text.</p>
+    <div id="secret-list"></div>
+    <div class="row">
+      <button type="button" id="add-secret">Add secret slot</button>
+      <button type="button" class="secondary" id="clear-secrets">Clear all secret text</button>
+    </div>
+    <p class="note">Secret slots save only in this browser on this device. They are not uploaded. Clear them after the game if you want them gone.</p>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(text) {
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+async function copyExact(text, doneText) {
+  if (!text) { showToast('Nothing to copy yet'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  showToast(doneText);
+}
+async function shareExact(payload, fallbackText, doneText) {
+  if (navigator.share) {
+    try { await navigator.share(payload); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  await copyExact(fallbackText, doneText);
+}
+document.querySelectorAll('[data-copy]').forEach(btn => {
+  btn.addEventListener('click', () => copyExact(btn.dataset.copy, 'Art link copied'));
+});
+document.querySelectorAll('[data-share-url]').forEach(btn => {
+  btn.addEventListener('click', () => shareExact(
+    { title: btn.dataset.shareTitle, url: btn.dataset.shareUrl },
+    btn.dataset.shareUrl,
+    'Art link copied'
+  ));
+});
+
+const list = document.getElementById('secret-list');
+const KEY = 'deck25-secret-slots-v1';
+let slots;
+try { slots = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { slots = null; }
+if (!Array.isArray(slots) || !slots.length) {
+  slots = Array.from({length: 6}, () => ({context:'', message:''}));
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(slots)); }
+function renderSecrets() {
+  list.innerHTML = '';
+  slots.forEach((slot, i) => {
+    const wrap = document.createElement('article');
+    wrap.className = 'secret';
+    wrap.innerHTML = `
+      <label>For you only — who / when</label>
+      <input type="text" placeholder="Example: Angie, when she checks the locker" value="">
+      <label>Exact message to player</label>
+      <textarea placeholder="Type only what the player should receive."></textarea>
+      <div class="row">
+        <button type="button" data-act="copy">Copy message</button>
+        <button type="button" data-act="share">Share message</button>
+        <button type="button" class="secondary" data-act="clear">Clear</button>
+      </div>`;
+    const context = wrap.querySelector('input');
+    const message = wrap.querySelector('textarea');
+    context.value = slot.context || '';
+    message.value = slot.message || '';
+    context.addEventListener('input', () => { slots[i].context = context.value; save(); });
+    message.addEventListener('input', () => { slots[i].message = message.value; save(); });
+    wrap.querySelector('[data-act="copy"]').addEventListener('click', () =>
+      copyExact(message.value, 'Secret copied — message only'));
+    wrap.querySelector('[data-act="share"]').addEventListener('click', () =>
+      shareExact({text: message.value}, message.value, 'Secret copied — message only'));
+    wrap.querySelector('[data-act="clear"]').addEventListener('click', () => {
+      slots[i] = {context:'', message:''}; save(); renderSecrets(); showToast('Secret slot cleared');
+    });
+    list.appendChild(wrap);
+  });
+}
+document.getElementById('add-secret').addEventListener('click', () => {
+  slots.push({context:'', message:''}); save(); renderSecrets();
+});
+document.getElementById('clear-secrets').addEventListener('click', () => {
+  if (!confirm('Clear every secret context and message on this device?')) return;
+  slots = Array.from({length: 6}, () => ({context:'', message:''}));
+  save(); renderSecrets(); showToast('All secret text cleared');
+});
+renderSecrets();
+</script>
+</body>
+</html>
